@@ -37,6 +37,11 @@ bool app_rtos_feedback_read(app_can_feedback_t *value);
 #define APP_RTOS_CAN_PENDING_DEPTH 16U
 #define APP_RTOS_CAN_TX_BUDGET 16U
 #define APP_RTOS_CTRL_INPUT_BUDGET 16U
-/** Submit only defined core auxiliary frames; per-ID latest slots prevent cross-ID overwrites. */
+/**
+ * @brief  非阻塞提交已定义的核心辅助 CAN 帧。
+ * @param  frame        待提交帧；立即复制到对应 ID 的最新值槽位，不保留指针。
+ * @return true 表示提交成功；false 表示无效报文或服务不可用。
+ * @note   Submit only defined core auxiliary frames; per-ID latest slots prevent cross-ID overwrites.
+ */
 bool app_rtos_core_can_submit(const app_can_frame_t *frame);
 #endif

@@ -5,9 +5,16 @@
 #ifndef APP_TASK_HEALTH_INTERNAL_H
 #define APP_TASK_HEALTH_INTERNAL_H
 #include "app_task_health.h"
+/**
+ * @brief  初始化健康监测模块的状态。
+ */
 void app_rtos_monitor_init(void); /* Assembly only, before receiver startup. */
 /* Bound before scheduling; sink must be nonblocking and copy all arguments. */
 typedef void (*app_health_log_sink_t)(uint8_t, uint8_t, uint16_t, int32_t, int32_t);
+/**
+ * @brief  绑定健康监测日志输出回调。
+ * @param  sink         接收健康日志的回调函数。
+ */
 void app_task_health_set_log_sink(app_health_log_sink_t sink);
 
 /**

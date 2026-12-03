@@ -10,6 +10,10 @@
 void app_task_can_port_bind(void);
 /** @brief 配置 CAN1/CAN2 过滤器并启动接收，返回是否全部成功。 */
 bool app_task_can_port_start(void);
-/** @brief 非阻塞提交邮箱；失败由 CAN 服务保留待发帧，成功不表示对端收到。 */
+/**
+ * @brief 非阻塞提交邮箱；失败由 CAN 服务保留待发帧，成功不表示对端收到。
+ * @param  frame        待发送帧，包含总线、标准 ID、DLC 与数据。
+ * @return true 表示已交给 HAL 发送；false 表示参数、邮箱或 HAL 状态不允许发送。
+ */
 bool app_rtos_can_transmit(const app_can_frame_t *frame);
 #endif

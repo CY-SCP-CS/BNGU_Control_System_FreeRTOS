@@ -58,6 +58,9 @@ typedef enum
 
 // ─── 接口 ────────────────────────────────────────
 
+/**
+ * @brief  初始化蜂鸣器旋律播放器。
+ */
 void drv_melody_init(void);
 
 /**
@@ -67,8 +70,17 @@ void drv_melody_init(void);
  */
 void drv_melody_play(const drv_melody_note_t *notes, uint8_t loop);
 
+/**
+ * @brief  停止播放旋律。
+ */
 void drv_melody_stop(void);
+/**
+ * @brief  暂停当前旋律。
+ */
 void drv_melody_pause(void);
+/**
+ * @brief  恢复暂停的旋律。
+ */
 void drv_melody_resume(void);
 
 /**
@@ -77,6 +89,10 @@ void drv_melody_resume(void);
  */
 void drv_melody_update(void);
 
+/**
+ * @brief  查询旋律播放器状态。
+ * @return 当前播放状态枚举。
+ */
 drv_melody_state_t drv_melody_get_state(void);
 
 #endif

@@ -15,7 +15,10 @@ typedef struct
     uint32_t minimum_free;
 } app_rtos_memory_t;
 
-/** @brief 任务中读取 FreeRTOS 管理的堆；不包含链接器静态 SRAM 或 MSP 栈。 */
+/**
+ * @brief 任务中读取 FreeRTOS 管理的堆；不包含链接器静态 SRAM 或 MSP 栈。
+ * @param  value        输出内存统计快照的存储。
+ */
 void app_rtos_memory_read(app_rtos_memory_t *value);
 extern volatile uint32_t app_rtos_fatal_code;
 #endif

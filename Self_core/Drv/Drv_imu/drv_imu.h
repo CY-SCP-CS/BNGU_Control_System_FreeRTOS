@@ -175,9 +175,17 @@ typedef struct
     } filter; /* 仅保存当前算法的状态，无动态内存 */
 } drv_imu_t;
 
-/** @brief 解包 ACC 原始 SPI 帧；不保留缓冲地址。 */
+/**
+ * @brief 解包 ACC 原始 SPI 帧；不保留缓冲地址。
+ * @param  imu          接收解析结果的 IMU 实例。
+ * @param  bytes        原始 SPI 数据，长度为 8 字节。
+ */
 void drv_imu_parse_acc_raw(drv_imu_t *imu, const uint8_t bytes[8]);
-/** @brief 解包 GYRO 原始 SPI 帧；不保留缓冲地址。 */
+/**
+ * @brief 解包 GYRO 原始 SPI 帧；不保留缓冲地址。
+ * @param  imu          接收解析结果的 IMU 实例。
+ * @param  bytes        原始 SPI 数据，长度为 7 字节。
+ */
 void drv_imu_parse_gyro_raw(drv_imu_t *imu, const uint8_t bytes[7]);
 
 // ─── 接口声明 ─────────────────────────────────────
@@ -200,43 +208,112 @@ void drv_imu_start(drv_imu_t *imu);
  */
 void drv_imu_set_euler_mode(drv_imu_t *imu, drv_imu_euler_mode_t mode);
 
-/** 设置固定安装角，单位度；q_mount = qz(yaw) * qy(pitch) * qx(roll)。
+/**
+ * @brief  设置 IMU 固定安装角。
+ * @param  imu          待配置的 IMU 实例。
+ * @param  roll_deg     安装横滚角，单位 deg。
+ * @param  pitch_deg    安装俯仰角，单位 deg。
+ * @param  yaw_deg      安装偏航角，单位 deg。
+ * @return 1 表示配置有效；0 表示参数无效。
+ * @note   设置固定安装角，单位度；q_mount = qz(yaw) * qy(pitch) * qx(roll)。
  *  描述传感器系到等效水平机体系的旋转；水平时传感器 roll=+90 度则设 roll=+90。
  *  初始化默认无安装旋转；成功返回 1，非有限参数返回 0 且不修改实例。
  *  只改变输出坐标，不重置三种滤波器；应在 AHRS 所在上下文或暂停更新时配置。
  */
 uint8_t drv_imu_set_mounting(drv_imu_t *imu, float roll_deg, float pitch_deg, float yaw_deg);
-/** 获取安装补偿后的机体系 -> 世界系四元数：q_body = quat * conjugate(q_mount)。 */
+/**
+ * @brief  读取安装补偿后的机体系到世界系四元数。
+ * @param  imu          输入 IMU 实例。
+ * @param  out          输出机体系到世界系四元数。
+ * @note   获取安装补偿后的机体系 -> 世界系四元数：q_body = quat * conjugate(q_mount)。
+ */
 void drv_imu_get_body_quat(const drv_imu_t *imu, lib_quatf_t *out);
-/** 获取机体系角速度(rad/s)：扣除 gyro_offset，再应用当前算法的在线零偏补偿。
+/**
+ * @brief  查询当前姿态滤波器是否就绪。
+ * @param  imu          待查询的 IMU 实例。
+ * @return 1 表示当前滤波器已就绪；0 表示未就绪或实例无效。
+ * @note   获取机体系角速度(rad/s)：扣除 gyro_offset，再应用当前算法的在线零偏补偿。
  *  EKF/VQF 减去 filter.bias；Mahony 加上 integral_fb，最后旋转到安装补偿后的机体系。
  *  不改写原始 gyro、零偏估计或滤波状态。
  */
 uint8_t drv_imu_filter_is_ready(const drv_imu_t *imu);
+/**
+ * @brief  读取安装补偿后的机体系加速度。
+ * @param  imu          输入 IMU 实例。
+ * @param  out          输出机体系加速度，单位 g。
+ */
 void drv_imu_get_body_acc(const drv_imu_t *imu, lib_vec3f_t *out);
+/**
+ * @brief  读取扣除零偏并经安装补偿的机体系角速度。
+ * @param  imu          输入 IMU 实例。
+ * @param  out          输出机体系角速度，单位 rad/s。
+ */
 void drv_imu_get_body_gyro(const drv_imu_t *imu, lib_vec3f_t *out);
 
-/** 切换算法并重置其内部状态，保留当前姿态及静态零偏；成功返回 1。
+/**
+ * @brief  选择姿态算法，变化时重置滤波状态。
+ * @param  imu          待配置的 IMU 实例。
+ * @param  algorithm    Mahony、EKF 或 VQF 算法枚举。
+ * @return 1 表示设置成功；0 表示参数无效。
+ * @note   算法发生变化时重置滤波状态。
+ * @note   切换算法并重置其内部状态，保留当前姿态及静态零偏；成功返回 1。
  *  同一种算法重复设置不会重置。需在 AHRS 更新所在上下文或停用更新时调用。
  */
 uint8_t drv_imu_set_algorithm(drv_imu_t *imu, drv_imu_algorithm_t algorithm);
-/** 清除当前算法的历史、协方差和在线零偏，保留当前四元数与配置。 */
+/**
+ * @brief  重置当前姿态滤波器的内部状态。
+ * @param  imu          待重置的 IMU 实例。
+ * @note   清除当前算法的历史、协方差和在线零偏，保留当前四元数与配置。
+ */
 void drv_imu_reset_filter(drv_imu_t *imu);
-/** 统一姿态更新入口；输入取自 acc(g)、gyro(rad/s)，dt 单位 s。
+/**
+ * @brief  使用当前样本和配置的算法更新姿态。
+ * @param  imu          包含本次传感器数据和滤波状态的 IMU 实例。
+ * @param  dt           本次采样间隔，单位 s。
+ * @note   统一姿态更新入口；输入取自 acc(g)、gyro(rad/s)，dt 单位 s。
  *  有效 dt 范围 (0, 0.1]；无效 dt/陀螺数据跳过更新。
  *  不包含采样、单位换算和欧拉角转换。
  */
 void drv_imu_update(drv_imu_t *imu, float dt);
 
+/**
+ * @brief  填充 EKF 默认配置。
+ * @param  config       输出默认 EKF 参数的存储。
+ */
 void drv_imu_ekf_default_config(drv_imu_ekf_config_t *config);
+/**
+ * @brief  填充 VQF 默认配置。
+ * @param  config       输出默认 VQF 参数的存储。
+ */
 void drv_imu_vqf_default_config(drv_imu_vqf_config_t *config);
-/** 校验并应用配置；无效参数返回 0，当前算法匹配时重置滤波历史。
+/**
+ * @brief  校验并应用 EKF 配置。
+ * @param  imu          待配置的 IMU 实例。
+ * @param  config       滤波配置；NULL 表示恢复默认值。
+ * @return 1 表示配置成功；0 表示参数无效。
+ * @note   校验并应用配置；无效参数返回 0，当前算法匹配时重置滤波历史。
  *  config=NULL 恢复默认值。应在暂停 AHRS 更新时调用。
  */
 uint8_t drv_imu_ekf_configure(drv_imu_t *imu, const drv_imu_ekf_config_t *config);
+/**
+ * @brief  校验并应用 VQF 配置。
+ * @param  imu          待配置的 IMU 实例。
+ * @param  config       滤波配置；NULL 表示恢复默认值。
+ * @return 1 表示配置成功；0 表示参数无效。
+ */
 uint8_t drv_imu_vqf_configure(drv_imu_t *imu, const drv_imu_vqf_config_t *config);
-/** 直接调用会自动切换到相应算法，参数约定同 drv_imu_update。 */
+/**
+ * @brief  使用当前样本推进 EKF 姿态估计。
+ * @param  imu          包含本次传感器数据和滤波状态的 IMU 实例。
+ * @param  dt           本次采样间隔，单位 s。
+ * @note   直接调用会自动切换到相应算法，参数约定同 drv_imu_update。
+ */
 void drv_imu_ekf_update(drv_imu_t *imu, float dt);
+/**
+ * @brief  使用当前样本推进 VQF 姿态估计。
+ * @param  imu          包含本次传感器数据和滤波状态的 IMU 实例。
+ * @param  dt           本次采样间隔，单位 s。
+ */
 void drv_imu_vqf_update(drv_imu_t *imu, float dt);
 
 /**

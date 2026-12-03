@@ -14,5 +14,9 @@
 void Start_ctrl_gim_Task(void *argument);
 
 /* Private task/port collaboration; no HAL types in this header. */
+/**
+ * @brief  更新云台就绪提示并在首次就绪时播放提示音。
+ * @param  ready        当前云台是否就绪。
+ */
 void app_task_gimbal_ready_signal(bool ready);
 #endif

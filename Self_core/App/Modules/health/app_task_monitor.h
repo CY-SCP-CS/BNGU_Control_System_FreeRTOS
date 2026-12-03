@@ -34,11 +34,26 @@ typedef struct
 } app_rtos_module_status_t;
 
 extern const app_rtos_module_desc_t app_rtos_module_table[APP_HEALTH_MODULE_COUNT];
+/**
+ * @brief  更新设备数据的有效性和采样时间。
+ * @param  module       健康模块编号。
+ * @param  valid        本次源数据有效标志。
+ * @param  tick         本次源数据采样时间，单位内核 tick。
+ */
 void app_rtos_module_update(unsigned module, bool valid,
                             uint32_t tick); /**< 任务/合法 ISR 短临界区发布。 */
+/**
+ * @brief  更新设备累计错误和溢出诊断。
+ * @param  module       健康模块编号。
+ * @param  errors       设备累计错误次数。
+ * @param  overruns     设备累计忙或溢出次数。
+ */
 void app_rtos_module_diagnostics(unsigned module, uint32_t errors, uint32_t overruns);
-/** @brief 一次只复制一个小状态，避免健康任务长时间关闭中断复制大快照。  * @return
+/**
+ * @brief 一次只复制一个小状态，避免健康任务长时间关闭中断复制大快照。  * @return
  * true=完成；false=参数或资源当前不可用。
+ * @param  module       健康模块编号。
+ * @param  value        输出模块状态快照。
  */
 bool app_rtos_module_read(unsigned module,
                           app_rtos_module_status_t *value); /**< 短复制，健康任务不读设备大快照。 */

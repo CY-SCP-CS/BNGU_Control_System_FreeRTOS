@@ -417,11 +417,13 @@ typedef struct
 
 /**
  * @brief  初始化裁判协议状态
+ * @param  ctx          裁判协议解析实例，由调用者维护其生命周期。
  */
 void drv_referee_init(drv_referee_context_t *ctx);
 
 /**
  * @brief  获取裁判系统全局数据
+ * @param  ctx          裁判协议解析实例，由调用者维护其生命周期。
  * @return 裁判系统数据指针
  * @note   仅裁判任务借用该静态地址；跨任务读取任务层发布的互斥快照，不要长期保存此指针。
  */
@@ -429,6 +431,7 @@ const drv_referee_global_t *drv_referee_get_data(drv_referee_context_t *ctx);
 
 /**
  * @brief  获取并清除数据更新标志
+ * @param  ctx          裁判协议解析实例，由调用者维护其生命周期。
  * @return 更新标志位掩码
  * @note   只取走更新位，不清除业务字段或 process 返回的本次结果；仅由裁判任务串行消费。
  */
@@ -437,6 +440,7 @@ uint32_t drv_referee_get_and_clear_flags(drv_referee_context_t *ctx);
 /**
  * @brief  检查指定数据是否已更新
  * @param  flag  标志位 (如 REFEREE_FLAG_ROBOT_STATUS)
+ * @param  ctx          裁判协议解析实例，由调用者维护其生命周期。
  * @return 1=已更新  0=未更新
  */
 int drv_referee_is_data_updated(drv_referee_context_t *ctx, uint32_t flag);
@@ -452,6 +456,7 @@ const char *drv_referee_parse_error_string(int result);
  * @brief  追加有序字节片段，完成裁判组帧、CRC 校验和解包，并返回本次处理结果。
  * @param  data  字节片段，函数复制内容，不保留输入地址。
  * @param  len   片段长度，范围 1~REFEREE_RX_BUF_SIZE；当前任务每次最多输入 128 字节。
+ * @param  ctx          裁判协议解析实例，由调用者维护其生命周期。
  * @return 按值返回本次 updated_mask、frames、errors；空参数、零长度或超长输入返回全零结果。
  * @note   仅裁判任务串行调用；半帧保留到下次输入，坏帧逐字节重新同步。
  * @note   CRC 正确的未知命令也计入 frames；实际业务更新以 updated_mask 为准。
@@ -462,18 +467,21 @@ drv_referee_parse_result_t drv_referee_process(drv_referee_context_t *ctx, const
 
 /**
  * @brief  丢弃解析器尚未收齐的半帧，下一次从新的字节片段重新同步。
+ * @param  ctx          裁判协议解析实例，由调用者维护其生命周期。
  * @note   仅清零线性拼帧长度，不清空已解析业务数据、字段标志、帧数或错误数。
  * @note   任务发现 FIFO 溢出/接收错误后，必须先调用本函数，再处理复位后取出的新字节。
  */
 void drv_referee_reset_stream(drv_referee_context_t *ctx);
 /**
  * @brief  读取已通过 CRC 的完整帧累计数。
+ * @param  ctx          裁判协议解析实例，由调用者维护其生命周期。
  * @return 本地 uint32_t 累计帧数；包含未知命令，不等于协议帧头 8 位 seq。
  * @note   由裁判任务读取，初始化时清零；统计已接受的帧，不保证所有帧都更新了业务字段。
  */
 uint32_t drv_referee_get_frame_count(drv_referee_context_t *ctx);
 /**
  * @brief  读取解析路径累计错误数。
+ * @param  ctx          裁判协议解析实例，由调用者维护其生命周期。
  * @return 帧头 CRC8 或全帧 CRC16 失败的累计次数；普通噪声和越界长度跳过不计数。
  * @note   初始化时清零；UART 错误、FIFO 丢弃由任务集成层另行计数。
  */

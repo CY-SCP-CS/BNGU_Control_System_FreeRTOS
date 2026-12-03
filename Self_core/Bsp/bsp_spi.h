@@ -63,6 +63,7 @@ void bsp_spi_poll_dma(SPI_HandleTypeDef *hspi);
 /**
  * @brief  绑定需要任务继续处理 DMA 收尾时的唤醒入口。
  * @param  callback     状态检查唤醒函数，NULL 时不通知。
+ * @param  hspi         需要由任务继续推进 DMA 收尾的 SPI 句柄。
  * @note   仅保存函数指针，不创建任务；当前由 IMU 端口转换成线程标志。
  */
 void bsp_spi_reg_dma_wake_callback(SPI_HandleTypeDef *hspi, bsp_spi_callback_t callback);

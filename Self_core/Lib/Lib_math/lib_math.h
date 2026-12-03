@@ -119,10 +119,29 @@ float lib_enc13_relative_rad(uint16_t raw_enc, uint16_t zero_enc);
  */
 float lib_enc_conv(float value, uint8_t dir);
 
-/** @brief 返回四个输入的最大绝对值，输入与返回值单位一致。 */
+/**
+ * @brief 返回四个输入的最大绝对值，输入与返回值单位一致。
+ * @param  a            第一个输入值。
+ * @param  b            第二个输入值。
+ * @param  c            第三个输入值。
+ * @param  d            第四个输入值。
+ * @return 四个输入绝对值中的最大值。
+ */
 float lib_max_abs4(float a, float b, float c, float d);
-/** @brief 将对称物理范围量化到无符号协议码；无效输入返回 0。 */
+/**
+ * @brief 将对称物理范围量化到无符号协议码；无效输入返回 0。
+ * @param  value        待编码的物理量。
+ * @param  maximum      正有限量程上限，与 value 单位一致。
+ * @param  code_max     编码范围的最大整数值。
+ * @return 限幅并截断后的无符号编码；输入或量程非法时返回 0。
+ */
 uint16_t lib_encode_symmetric(float value, float maximum, uint16_t code_max);
-/** @brief 将非负物理范围量化到无符号协议码；无效输入返回 0。 */
+/**
+ * @brief 将非负物理范围量化到无符号协议码；无效输入返回 0。
+ * @param  value        待编码的物理量。
+ * @param  maximum      正有限量程上限，与 value 单位一致。
+ * @param  code_max     编码范围的最大整数值。
+ * @return 限幅并截断后的无符号编码；输入或量程非法时返回 0。
+ */
 uint16_t lib_encode_unsigned(float value, float maximum, uint16_t code_max);
 #endif

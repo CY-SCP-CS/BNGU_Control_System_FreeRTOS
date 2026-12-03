@@ -13,5 +13,8 @@
 void Start_ctrl_chas_Task(void *argument);
 
 /* Private task/port collaboration; no HAL types in this header. */
+/**
+ * @brief  在底盘启动后更新就绪提示。
+ */
 void app_task_chassis_ready_signal(void);
 #endif

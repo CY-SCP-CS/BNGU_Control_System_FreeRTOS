@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "lib_physical.h"
-#include "legacy_adapter.h"
+#include "sentry_control_internal.h"
 #include "app_vehicle_can.h"
 #include "app_chassis_comm.h"
 #include "drv_referee.h"
@@ -19,14 +19,20 @@ int main(void)
     {
         assert(lib_quantize_i16(raw * .001f, .001f) == raw);
         assert(lib_quantize_i16(raw * .0001f, .0001f) == raw);
-        assert(lib_quantize_i16(raw * LIB_RAD_S_PER_RPM, LIB_RAD_S_PER_RPM) == raw);
+        assert(lib_rad_s_to_rpm_i16(raw * LIB_RAD_S_PER_RPM) == raw);
     }
+    assert(lib_rad_s_to_rpm_i16(NAN) == 0);
+    assert(lib_rad_s_to_rpm_i16(1e6f) == 32767);
+    assert(lib_rad_s_to_rpm_i16(-1e6f) == -32768);
+    assert(lib_to_centi_u16(12.34f) == 1234);
+    assert(lib_to_centi_u16(655.35f) == 65535);
+    assert(fabsf(lib_m_s2_to_g(LIB_STANDARD_GRAVITY_M_S2) - 1.0f) < 1e-6f);
     app_can_feedback_t feedback = {0};
     legacy_can_feedback_t old = {0};
     for (int raw = 0; raw < 8192; raw++)
     {
         feedback.motor[0].angle_rad = raw * LIB_RAD_PER_ENC13;
-        legacy_feedback(&feedback, &old);
+        sentry_control_feedback(&feedback, &old);
         assert(old.motor[0].angle == raw);
     }
     for (int raw = -32768; raw <= 32767; raw++)

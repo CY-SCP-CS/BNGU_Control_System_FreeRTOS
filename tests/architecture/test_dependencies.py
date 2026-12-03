@@ -30,6 +30,16 @@ class DependencyTests(unittest.TestCase):
         self.put('App/Modules/a/a.c', '#include "value.h"')
         self.assertEqual(CHECK.audit(self.root)['errors'], [])
 
+    def test_shared_vehicle_private(self):
+        self.put('App/Vehicles/Sentry/internal/common.h', '#include <stdint.h>')
+        self.put('App/Vehicles/Sentry/Gimbal/control.c', '#include "common.h"')
+        self.assertEqual(CHECK.audit(self.root)['errors'], [])
+
+    def test_shared_vehicle_private_escape(self):
+        self.put('App/Vehicles/Sentry/internal/common.h')
+        self.put('App/Vehicles/Other/Chassis/control.c', '#include "common.h"')
+        self.assertTrue(any('private header' in x for x in CHECK.audit(self.root)['errors']))
+
     def test_relative_private_escape(self):
         self.put('App/Modules/b/internal/private.h')
         self.put('App/Modules/a/a.c', '#include "../b/internal/private.h"')

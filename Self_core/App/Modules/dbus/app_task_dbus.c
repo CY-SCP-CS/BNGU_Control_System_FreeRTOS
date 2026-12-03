@@ -14,7 +14,6 @@
 #include "app_task_monitor.h"
 #include <string.h>
 #include "lib_math.h"
-#include "app_task_dbus_io.h"
 
 typedef struct
 {

@@ -1,7 +1,10 @@
+/**
+ * @file    app_task_imu_port.h
+ * @brief   板级 IMU 采样触发接口；不暴露驱动实例或 HAL 类型
+ */
 #ifndef APP_TASK_IMU_PORT_H
 #define APP_TASK_IMU_PORT_H
-#include "app_task_imu_io.h"
-#include "drv_imu_port.h"
+#include <stdint.h>
 /**
  * @brief  记录一次 IMU 采样触发并尝试启动异步传输。
  * @param  tick         本次采样触发的内核 tick。

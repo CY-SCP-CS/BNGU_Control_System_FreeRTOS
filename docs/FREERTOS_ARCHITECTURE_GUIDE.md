@@ -15,7 +15,6 @@ Self_core/
       can/ dbus/ referee/ imu/ 输入与通信模块
       health/ log/ telemetry/ 诊断服务
       ui/ 可选裁判 UI
-      control_support/      旧算法数值适配与参数
     Assembly/               静态硬件实例、回调连接、初始化
     Runtime/                任务表、启动门控、周期与运行统计
   Bsp/                      HAL 操作与外设事件路由
@@ -69,7 +68,7 @@ UART1 只有日志任务一个发送者。VOFA 只调用 `drv_vofa_pack()` 打�
 | IMU 欧拉角 degree | rad | IMU 发布与旧内核适配 | 旋转顺序、零位与正方向不变 |
 | DJI 努力量 | raw int16 | 保留协议边界 | 未确认 A 换算，禁止当安培 |
 
-`legacy_control_types.h` 只服务旧内核；旧 PID、几何和滤波尺度保留，输入适配恢复旧数值，输出适配发布 SI。不得在任务中再次乘 1000 或换度。`lib_physical.h` 集中换算和饱和量化。VOFA 显示映射读取具名遥测后产生，旧通道毫米/度显示只发生在输出端。
+哨兵共用的旧尺度反馈适配位于 `Vehicles/Sentry/internal/sentry_control_internal.h`，机构独用类型留在对应算法 .c；电机类型与限幅复用 Drv 定义。旧 PID、几何和滤波尺度保留，输入适配恢复旧数值，输出适配发布 SI。不得在任务中再次乘 1000 或换度。`lib_physical.h` 集中换算和饱和量化。VOFA 显示映射读取具名遥测后产生，旧通道毫米/度显示只发生在输出端。
 
 ## 设备实例与 DMA
 

@@ -3,6 +3,7 @@
  */
 #include "app_task_imu_port.h"
 #include "app_task_imu_internal.h"
+#include "drv_imu_port.h"
 #include "app_rtos.h"
 #include "app_task_monitor.h"
 #include "drv_mag_port.h"

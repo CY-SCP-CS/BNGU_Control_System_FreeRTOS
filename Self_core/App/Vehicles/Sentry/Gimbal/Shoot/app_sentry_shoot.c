@@ -6,19 +6,39 @@
 #include "App/Vehicles/Sentry/Config/sentry_control_config.h"
 #include "App/Vehicles/Sentry/Contracts/app_motor_role.h"
 #include "app_sentry_shoot.h"
-#include "legacy_control_types.h"
-#include "legacy_motor_limits.h"
+#include "App/Vehicles/Sentry/internal/sentry_control_internal.h"
 #include "App/Vehicles/Sentry/Config/app_sentry_common.h"
 #include "lib_pid.h"
 #include "lib_math.h"
 #include <string.h>
+
+/* 本机构算法私有类型；线速度 mm/s、欧拉角 deg，电流为协议 raw。 */
+typedef struct
+{
+    app_shoot_command_t command;    // 已裁决发射输入，含就绪和急停状态。
+    legacy_can_feedback_t feedback; // 电机反馈副本，发射使用索引 3/4/5。
+} legacy_shoot_input_t;
+
+typedef struct
+{
+    int16_t current[3];       /**< 左摩擦轮、拨弹轮、右摩擦轮的电流输出。 */
+    float disc_integral;      /**< 拨弹 PID 积分输出 Ki×积分状态，协议 raw，非 A。 */
+    float disc_effort_raw;    /**< 拨弹反馈电流协议原值，非 A。 */
+    float disc_encoder_raw;   /**< 拨弹 13 位编码器原值。 */
+    float disc_nominal;       /**< 拨弹轮标称目标角速度，rad/s。 */
+    float disc_speed;         /**< 拨弹轮实测角速度，rad/s。 */
+    float friction_nominal;   /**< 左摩擦轮标称目标，右轮为相反数，rad/s。 */
+    float friction_l_speed;   /**< 左摩擦轮实测角速度，rad/s。 */
+    float friction_r_speed;   /**< 右摩擦轮实测角速度，rad/s。 */
+    float friction_r_current; /**< 右摩擦轮反馈电流，原协议值。 */
+} legacy_shoot_output_t;
 
 /* 索引沿用云台 CAN 反馈表：0~2 为云台电机，3/4/5 为左摩擦轮/拨弹轮/右摩擦轮。 */
 
 /* 以下缓存、模式和 PID 都是发射任务私有状态；跨任务结果通过输出快照发布。 */
 static struct
 {
-    legacy_motor_t feedback[GIMBAL_MOTOR_COUNT];
+    drv_motor_data_t feedback[GIMBAL_MOTOR_COUNT];
     int16_t current[GIMBAL_MOTOR_COUNT];
 } s_motor_state;
 
@@ -175,7 +195,6 @@ static void legacy_app_sentry_launcher_ctrl_200hz(const legacy_shoot_input_t *in
  */
 #include "app_sentry_shoot.h"
 #include "App/Vehicles/Sentry/Config/app_sentry_common.h"
-#include "legacy_adapter.h"
 #include "app_data_age.h"
 
 void app_sentry_launcher_ctrl_200hz(const app_shoot_input_t *input, app_shoot_output_t *output)
@@ -183,7 +202,7 @@ void app_sentry_launcher_ctrl_200hz(const app_shoot_input_t *input, app_shoot_ou
     static legacy_shoot_input_t s_legacy_input;
     static legacy_shoot_output_t s_legacy_output;
     s_legacy_input.command = input->command;
-    legacy_feedback(&input->feedback, &s_legacy_input.feedback);
+    sentry_control_feedback(&input->feedback, &s_legacy_input.feedback);
     if (!app_data_fresh(input->command.ready, input->command.tick, input->tick,
                         APP_INPUT_SHOOT_MAX_AGE_MS) ||
         !app_motor_feedback_fresh(&input->feedback, 3, 3, input->tick))

@@ -14,7 +14,7 @@ def main():
         'Self_core', 'Self_core/App/Config', 'Self_core/App/Contracts',
         'Self_core/App/Runtime', 'Self_core/App/Modules/telemetry',
         'Self_core/App/Modules/telemetry/internal',
-        'Self_core/App/Modules/can', 'Self_core/App/Modules/control_support',
+        'Self_core/App/Modules/can',
         'Self_core/Os/FreeRTOS', 'Self_core/Lib/Lib_math', 'Self_core/Lib/Lib_Typedef',
         'Self_core/Drv/Drv_vofa',
         'Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2',

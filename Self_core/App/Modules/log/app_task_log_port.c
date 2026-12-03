@@ -2,7 +2,7 @@
  * @file    app_task_log_port.c
  * @brief   UART1 硬件发送事务；故障后如何运行由日志任务决定
  */
-#include "app_task_log_port.h"
+#include "app_task_log_internal.h"
 #include "app_rtos.h"
 #include "bsp_uart.h"
 

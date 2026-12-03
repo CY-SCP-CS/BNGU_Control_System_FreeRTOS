@@ -1,8 +1,8 @@
 /** @file app_task_referee_port.c
  * @brief Module-owned DMA instance and receive adapter; hardware is provided by Assembly.
  */
-#include "app_task_referee_port.h"
 #include "app_task_referee_internal.h"
+#include "drv_referee_port.h"
 #include "app_rtos.h"
 static drv_referee_port_t s_referee;
 static void referee_receive(void *context, drv_io_event_t event, const uint8_t *bytes,

@@ -13,7 +13,6 @@
 #include "app_rtos_time.h"
 #include "app_task_monitor.h"
 #include <string.h>
-#include "app_task_imu_io.h"
 #include <math.h>
 #include "drv_imu.h"
 

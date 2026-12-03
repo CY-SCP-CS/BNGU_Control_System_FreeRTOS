@@ -17,7 +17,7 @@ endfunction()
 set(vehicle_path_gimbal Sentry/Gimbal)
 set(vehicle_path_chassis Sentry/Chassis)
 set(app_modules gimbal chassis shoot can dbus referee imu health log telemetry
-    control_support ui)
+    ui)
 foreach(module IN LISTS app_modules)
     add_library(app_${module}_api INTERFACE)
     target_link_libraries(app_${module}_api INTERFACE self_app_contracts)

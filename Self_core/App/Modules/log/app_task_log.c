@@ -9,7 +9,6 @@
 #include "app_rtos_objects.h"
 #include "app_rtos_config.h"
 #include "app_rtos_time.h"
-#include "app_task_log_port.h"
 #if APP_LOG_VOFA
 #include "app_task_telemetry.h"
 #include "drv_vofa.h"

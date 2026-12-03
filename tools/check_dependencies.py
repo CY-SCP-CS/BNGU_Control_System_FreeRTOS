@@ -19,6 +19,8 @@ def owner(path):
         return 'Contracts'
     if parts[:2] == ('App', 'Vehicles') and len(parts) > 3 and parts[3] == 'Config':
         return 'Config'
+    if parts[:2] == ('App', 'Vehicles') and len(parts) > 3 and parts[3] == 'internal':
+        return 'vehicle:' + parts[2]
     if parts[:2] == ('App', 'Vehicles'):
         paths = {'Sentry/Gimbal': 'gimbal', 'Sentry/Gimbal/Shoot': 'shoot', 'Sentry/Chassis': 'chassis'}
         for prefix in sorted(paths, key=len, reverse=True):
@@ -106,9 +108,10 @@ def audit(root, compile_commands=None):
             if origin.startswith('module:') and destination == 'Assembly':
                 errors.append(f'{source}: module depends on Assembly: {include}')
             private = 'internal' in rel_target.parts or 'ui_generated' in rel_target.parts
-            legacy_consumer = (destination == 'module:control_support' and
-                               origin in {'module:gimbal', 'module:chassis', 'module:shoot'})
-            if private and origin != destination and origin != 'Assembly' and not legacy_consumer:
+            same_vehicle = (rel_target.parts[:2] == ('App', 'Vehicles') and
+                            len(rel_target.parts) > 4 and rel_target.parts[3] == 'internal' and
+                            relative.parts[:3] == rel_target.parts[:3])
+            if private and origin != destination and origin != 'Assembly' and not same_vehicle:
                 errors.append(f'{source}: private header escape: {include}')
     file_cycles, module_cycles, layer_cycles = cycles(graph), cycles(modules), cycles(layers)
     for name, findings in [('include', file_cycles), ('module', module_cycles), ('layer', layer_cycles)]:
@@ -147,7 +150,7 @@ def audit(root, compile_commands=None):
                         errors.append(f'{entry["file"]}: algorithm sees another vehicle private directory {value}')
                 if '/Modules/' in value:
                     suffix = value.split('/Modules/', 1)[1].split('/')
-                    if suffix[0] != module and suffix[-1] == 'internal' and suffix[0] != 'control_support':
+                    if suffix[0] != module and suffix[-1] == 'internal':
                         errors.append(f'{entry["file"]}: algorithm sees another module private directory {value}')
     return {'errors': sorted(set(errors)), 'files_checked': len(files),
             'include_cycles': file_cycles, 'module_cycles': module_cycles,

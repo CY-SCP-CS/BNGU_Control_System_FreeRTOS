@@ -16,7 +16,6 @@
 #include <string.h>
 #include "app_ui_service.h"
 #include "drv_referee.h"
-#include "app_task_referee_io.h"
 
 _Static_assert((APP_RTOS_REF_FIFO_SIZE & (APP_RTOS_REF_FIFO_SIZE - 1U)) == 0 &&
                    APP_RTOS_REF_FIFO_SIZE > 0,

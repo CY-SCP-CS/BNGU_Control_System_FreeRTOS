@@ -42,4 +42,21 @@ bool app_task_referee_init(void);
  */
 void app_task_referee_deinit(void);
 
+/* 模块端口协作接口，仅本模块和装配层使用。 */
+/**
+ * @brief  在所属任务中推进接收缓冲、超时与恢复处理。
+ * @return true 表示端口当前处于运行状态；false 表示未运行。
+ */
+bool app_task_referee_port_poll(void);
+
+/**
+ * @brief  按板级映射启动本模块 UART DMA 接收。
+ * @return true 表示启动成功；false 表示绑定或接收启动失败。
+ */
+bool app_task_referee_port_start(void);
+/**
+ * @brief  停止本模块接收并释放 UART 回调绑定。
+ */
+void app_task_referee_port_stop(void);
+
 #endif

@@ -7,7 +7,7 @@ paths = ['App/Config','App/Contracts','App/Modules/dbus','App/Vehicles/Sentry/Gi
          'App/Vehicles/Sentry/Gimbal/internal','App/Vehicles/Sentry/Chassis','App/Vehicles/Sentry/Chassis/internal',
          'App/Vehicles/Sentry/Gimbal/Shoot','App/Vehicles/Sentry/Gimbal/Shoot/internal','App/Modules/shoot','App/Modules/shoot/internal',
          'App/Modules/can','App/Modules/can/internal',
-         'App/Modules/control_support/internal','Drv/Drv_motor','Drv/Drv_referee','Drv/Drv_vofa',
+         'App/Vehicles/Sentry/internal','Drv/Drv_motor','Drv/Drv_power_measure','Drv/Drv_referee','Drv/Drv_vofa',
          'Drv/Drv_dbus','Lib/Lib_math','Lib/Lib_pid','Lib/Lib_filter','Lib/Lib_Typedef']
 includes=[str(root/'Self_core'/p) for p in paths]
 includes.append(str(root/'Self_core'))

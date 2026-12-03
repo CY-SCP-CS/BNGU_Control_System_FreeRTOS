@@ -6,8 +6,7 @@
 #include "App/Vehicles/Sentry/Config/sentry_control_config.h"
 #include "App/Vehicles/Sentry/Contracts/app_motor_role.h"
 #include "app_sentry_gimbal.h"
-#include "legacy_control_types.h"
-#include "legacy_motor_limits.h"
+#include "App/Vehicles/Sentry/internal/sentry_control_internal.h"
 
 #include "lib_filter.h"
 #include "lib_pid.h"
@@ -17,6 +16,97 @@
 
 #include <math.h>
 #include <string.h>
+
+/* 本机构算法私有类型；线速度 mm/s、欧拉角 deg，电流为协议 raw。 */
+typedef struct
+{
+    float pitch;
+    float roll;
+    float yaw;
+} legacy_euler_t;
+
+typedef struct
+{
+    int16_t vx;        // 云台坐标系 x 方向速度，单位 mm/s。
+    int16_t vy;        // 云台坐标系 y 方向速度，单位 mm/s。
+    int16_t vz;        // 底盘 z 轴角速度 ÷ 0.001 rad/s，逆时针为正。
+    int16_t power_pct; // 功率百分比 × 100，当前由底盘协议保留。
+} legacy_gimbal_radar_cmd_t;
+
+typedef struct
+{
+    float yaw_rate;   // yaw 目标角速度，单位 rad/s，左转为正。
+    float pitch_rate; // pitch 目标角速度，单位 rad/s，下转为正。
+} legacy_gimbal_speed_cmd_t;
+
+typedef struct
+{
+    float yaw_abs;   // IMU yaw 绝对角度，单位 rad，左转为正。
+    float pitch_abs; // IMU pitch 绝对角度，单位 rad，下转为正。
+} legacy_gimbal_angle_cmd_t;
+
+typedef struct
+{
+    uint8_t friction_switch; // 摩擦轮和拨弹盘模式：00/FF 组合见通信协议。
+    uint8_t feed_state;      // 预留控制字节。
+} legacy_gimbal_shoot_cmd_t;
+
+typedef struct
+{
+    legacy_gimbal_radar_cmd_t radar_speed;    // 0x120。
+    legacy_gimbal_speed_cmd_t speed_no_shoot; // 0x121。
+    legacy_gimbal_angle_cmd_t angle_no_shoot; // 0x123。
+    legacy_gimbal_speed_cmd_t speed_shoot;    // 0x125。
+    legacy_gimbal_angle_cmd_t angle_shoot;    // 0x127。
+    legacy_gimbal_shoot_cmd_t shoot;          // 0x129。
+} legacy_gimbal_comm_rx_t;
+
+typedef struct
+{
+    lib_vec3f_t acc,      // 传感器三轴加速度转换值，单位 g。
+        gyro;             // 传感器三轴角速度转换值，单位 rad/s。
+    lib_quatf_t quat;     // Mahony 更新后的姿态四元数，无量纲。
+    legacy_euler_t euler; // 姿态欧拉角，单位度。
+    uint32_t tick,        // 运行样本触发时间戳；初始姿态使用初始化发布时间。
+        sequence;         // 运行采样序号，与硬件采样触发对应。
+    uint8_t valid,        // 姿态可供控制使用；运行更新时检查 yaw/roll/gyro.z 为有限数。
+        sampled,          // 已处理过运行阶段完整样本的标志，序号回绕时仍保持置位。
+        device_valid;     // 加速度计和陀螺仪芯片 ID 均匹配的标志。
+} legacy_imu_snapshot_t;
+
+typedef struct legacy_dbus_snapshot
+{
+    app_remote_input_t input; // 控制源、归一化摇杆/拨轮输入和发射模式。
+    uint32_t tick,            // 本帧接收时间戳。
+        sequence;             // 本帧接收序号。
+    uint8_t valid;            // DBUS 解包与输入校验通过标志。
+} legacy_dbus_snapshot_t;
+
+typedef struct
+{
+    legacy_dbus_snapshot_t dbus;    // 最近取得的完整遥控输入副本。
+    legacy_imu_snapshot_t imu;      // 最近取得的完整 IMU 物理量和姿态副本。
+    legacy_can_feedback_t feedback; // 本板电机及底盘角速度反馈副本。
+    legacy_gimbal_comm_rx_t can;    // 控制任务保存的各类最新 CAN 指令。
+    uint8_t fire_allowed;           // Current source has fresh fire authorization.
+    uint8_t active_velocity_mask;
+    uint8_t updated_mask; // 本周期收到的 APP_GIMBAL_COMM_UPDATE_* 位组合。
+    uint32_t tick;        // 本次云台控制执行的系统时间戳。
+} legacy_gimbal_input_t;
+
+typedef struct
+{
+    int16_t current[3];                 // 电流顺序：大 yaw、小 yaw、pitch。
+    app_shoot_command_t shoot;          // 已裁决的发射模式、控制源、就绪和急停状态。
+    float yaw,                          // 当前对地 yaw 角度，单位 rad。
+        roll,                           /**< 控制机体系横滚角，rad。 */
+        pitch,                          // IMU 与 pitch 编码器融合后的角度，单位 rad。
+        yaw_target,                     // 当前 yaw 目标角度，单位 rad。
+        pitch_target,                   // 当前 pitch 目标角度，单位 rad。
+        yaw_rate,                       // 滤波后的 IMU yaw 角速度，单位 rad/s。
+        pitch_rate;                     // 滤波后的 pitch 电机角速度，单位 rad/s。
+    legacy_chassis_speed_cmd_t chassis; // 准备下发的底盘速度字段，保留协议单位和急停值。
+} legacy_gimbal_output_t;
 
 #include "app_vehicle_config.h"
 
@@ -33,7 +123,7 @@ typedef struct
 
 typedef struct
 {
-    legacy_motor_t feedback[GIMBAL_MOTOR_COUNT]; // 控制循环使用的稳定反馈快照。
+    drv_motor_data_t feedback[GIMBAL_MOTOR_COUNT]; // 控制循环使用的稳定反馈快照。
     int16_t current[3];                          // 大 yaw、小 yaw、pitch 电流。
     float pitch_cur_speed;                       // Pitch angular speed from motor feedback.
     lib_lpf_t pitch_speed_lpf;                   // Pitch speed low-pass filter.
@@ -299,7 +389,7 @@ static void gimbal_update_cmd(const app_remote_input_t *input, const legacy_gimb
     s_chassis_state.vx_tar_speed = (int16_t)lroundf(vx_chassis_tar_speed);
     s_chassis_state.vy_tar_speed = (int16_t)lroundf(vy_chassis_tar_speed);
     s_chassis_state.vw_tar_speed = (int16_t)lroundf(
-        input->chassis_omega_norm * SENTRY_CHASSIS_VW_TAR_SPEED_MAX / LEGACY_OMEGA_RAD_S_PER_LSB);
+        input->chassis_omega_norm * SENTRY_CHASSIS_VW_TAR_SPEED_MAX / SENTRY_CONTROL_OMEGA_RAD_S_PER_LSB);
 
     s_command_state.yaw_tar_angle += s_command_state.data.yaw_tar_speed * 0.001f;
     s_command_state.pitch_tar_angle += s_command_state.data.pitch_tar_speed * 0.001f;
@@ -804,7 +894,6 @@ static void app_sentry_gimbal_velocity_to_chassis(float vx_gimbal, float vy_gimb
  */
 #include "app_sentry_gimbal.h"
 #include "App/Vehicles/Sentry/Config/app_sentry_common.h"
-#include "legacy_adapter.h"
 #include "app_data_age.h"
 
 void app_sentry_gimbal_ctrl_1khz(const app_gimbal_input_t *input, app_gimbal_output_t *output)
@@ -812,18 +901,18 @@ void app_sentry_gimbal_ctrl_1khz(const app_gimbal_input_t *input, app_gimbal_out
     static legacy_gimbal_input_t s_legacy_input;
     static legacy_gimbal_output_t s_legacy_output;
     legacy_gimbal_input_t *v = &s_legacy_input;
-    legacy_feedback(&input->feedback, &v->feedback);
+    sentry_control_feedback(&input->feedback, &v->feedback);
     v->dbus.input = input->dbus.input;
     v->dbus.valid = input->dbus.valid;
     v->dbus.tick = input->dbus.tick;
-    v->imu.acc = (lib_vec3f_t){input->imu.acc.x / LIB_STANDARD_GRAVITY_M_S2,
-                               input->imu.acc.y / LIB_STANDARD_GRAVITY_M_S2,
-                               input->imu.acc.z / LIB_STANDARD_GRAVITY_M_S2};
+    v->imu.acc = (lib_vec3f_t){lib_m_s2_to_g(input->imu.acc.x),
+                               lib_m_s2_to_g(input->imu.acc.y),
+                               lib_m_s2_to_g(input->imu.acc.z)};
     v->imu.gyro = input->imu.gyro;
     v->imu.quat = input->imu.quat;
-    v->imu.euler = (legacy_euler_t){input->imu.euler.pitch / LIB_RAD_PER_DEG,
-                                    input->imu.euler.roll / LIB_RAD_PER_DEG,
-                                    input->imu.euler.yaw / LIB_RAD_PER_DEG};
+    v->imu.euler = (legacy_euler_t){lib_rad_to_deg(input->imu.euler.pitch),
+                                    lib_rad_to_deg(input->imu.euler.roll),
+                                    lib_rad_to_deg(input->imu.euler.yaw)};
     v->imu.valid = input->imu.valid;
     v->imu.tick = input->imu.tick;
     uint8_t fresh = app_command_fresh_mask(input->can_valid_mask, input->can_tick, input->tick);

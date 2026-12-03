@@ -8,14 +8,74 @@
 #include "App/Vehicles/Sentry/Config/app_sentry_common.h"
 #include "App/Vehicles/Sentry/Contracts/app_motor_role.h"
 #include "app_sentry_chassis.h"
-#include "legacy_control_types.h"
-#include "legacy_motor_limits.h"
+#include "App/Vehicles/Sentry/internal/sentry_control_internal.h"
 
 #include "lib_filter.h"
 #include "lib_math.h"
 
 #include <math.h>
 #include <string.h>
+
+/* 本机构算法私有类型；线速度 mm/s、欧拉角 deg，电流为协议 raw。 */
+typedef struct
+{
+    float speed;       // 车体线速度，单位 mm/s，向前为正。
+    float steer_angle; // 转向角，单位 rad，向左为正。
+} legacy_chassis_ackermann_cmd_t;
+
+typedef struct
+{
+    int16_t vx;           // x 方向速度，单位 mm/s，向前为正。
+    int16_t vy;           // y 方向速度，单位 mm/s，向左为正。
+    int16_t gimbal_angle; // 云台角度 ÷ 0.001 rad，向左为正。
+    int16_t custom;       // 协议预留字段。
+} legacy_chassis_follow_cmd_t;
+
+typedef struct
+{
+    legacy_chassis_speed_cmd_t speed;         // 0x111。
+    legacy_chassis_ackermann_cmd_t ackermann; // 0x113。
+    legacy_chassis_follow_cmd_t follow;       // 0x115。
+} legacy_chassis_comm_rx_t;
+
+typedef struct
+{
+    float vx_speed; // x 方向速度，向前为正。
+    float vy_speed; // y 方向速度，向左为正。
+    float vw_speed; // 绕 z 轴角速度，逆时针为正。
+} legacy_sentry_chassis_speed_t;
+
+typedef struct
+{
+    float steer_angle, // 相对车体 x 轴的转向角，单位 rad。
+        drive_speed;   // 带方向符号的轮缘线速度，单位 mm/s。
+    int8_t drive_rev;  // 目标驱动方向：1=正向，-1=反向。
+} legacy_sentry_swerve_wheel_t;
+
+typedef struct
+{
+    legacy_sentry_swerve_wheel_t wheel_cur[2]; // 当前舵轮状态：0=左轮，1=右轮。
+    legacy_sentry_chassis_speed_t cur_speed;   // 正运动学估算速度；x/y 为 mm/s，w 为 rad/s。
+    float cur_power,                           // 低通滤波后的功率计实测功率，单位 W。
+        tar_power,                             // 功率闭环目标，单位 W。
+        power_scale,                           // 施加到电机电流的缩放系数，范围 [0, 1]。
+        battery_voltage,                       // 电池电压，单位 V。
+        battery_current;                       // 电池电流，单位 A。
+} legacy_sentry_chassis_state_t;
+
+typedef struct
+{
+    legacy_can_feedback_t feedback; // 本板电机与功率计反馈副本。
+    legacy_chassis_comm_rx_t can;   // 控制任务保存的最新速度、阿克曼和跟随参数。
+} legacy_chassis_input_t;
+
+typedef struct
+{
+    int16_t current[4];                   // 右驱动、左驱动、左舵向、右舵向电流；DJI 协议原始值。
+    legacy_sentry_chassis_state_t state;  // 当前运动状态、实测功率和功率缩放结果。
+    legacy_sentry_chassis_speed_t target; // 限幅后的目标速度；x/y 为 mm/s，w 为 rad/s。
+    float omega;                          // 用于 0x112 反馈的滤波车体角速度，单位 rad/s。
+} legacy_chassis_output_t;
 
 #define SENTRY_CHASSIS_OMEGA_TX_LPF_CUTOFF_HZ 20.0f
 
@@ -24,7 +84,7 @@
 /** 电机反馈快照、CAN 接收缓冲、电流输出和驱动前馈。 */
 typedef struct
 {
-    legacy_motor_t feedback[CHASSIS_MOTOR_COUNT]; // 控制循环使用的稳定反馈快照。
+    drv_motor_data_t feedback[CHASSIS_MOTOR_COUNT]; // 控制循环使用的稳定反馈快照。
     int16_t current[CHASSIS_MOTOR_COUNT];         // 本周期电流输出。
     int16_t cur_speed[CHASSIS_MOTOR_COUNT];       // 电机当前转速，RPM。
     int16_t drive_current_ff[2];                  // 两个驱动轮的电流前馈。
@@ -44,7 +104,7 @@ typedef struct
 /** 功率计反馈、滤波状态和电流缩放系数。 */
 typedef struct
 {
-    legacy_power_t rx;     // 功率计 CAN 接收缓冲。
+    drv_power_data_t rx;     // 功率计 CAN 接收缓冲。
     lib_lpf_t measure_lpf; // 实测功率低通滤波器。
     float measured_power;  // 滤波后的实测功率，W。
     float tar_power;       // 功率控制目标，W。
@@ -173,7 +233,7 @@ static void chassis_compute(const legacy_chassis_input_t *input)
     s_motion_state.cmd_speed.vy_speed = lib_clamp(
         (float)can_cmd.vy, -SENTRY_CHASSIS_VY_TAR_SPEED_MAX, SENTRY_CHASSIS_VY_TAR_SPEED_MAX);
     s_motion_state.cmd_speed.vw_speed =
-        lib_clamp((float)can_cmd.vz * LEGACY_OMEGA_RAD_S_PER_LSB, -SENTRY_CHASSIS_VW_TAR_SPEED_MAX,
+        lib_clamp((float)can_cmd.vz * SENTRY_CONTROL_OMEGA_RAD_S_PER_LSB, -SENTRY_CHASSIS_VW_TAR_SPEED_MAX,
                   SENTRY_CHASSIS_VW_TAR_SPEED_MAX);
 
     chassis_ramp_update(APP_CONTROL_CHAS_DT_S);
@@ -356,7 +416,7 @@ static void wheel_control(void)
 static void power_update(void)
 {
     /* 任务已取得完整输入；算法读取自己持有的功率计副本。 */
-    const legacy_power_t measured_power = s_power_state.rx;
+    const drv_power_data_t measured_power = s_power_state.rx;
     s_power_state.measure_lpf.out =
         lib_lpf_update(&s_power_state.measure_lpf, measured_power.power, APP_CONTROL_CHAS_DT_S);
     s_power_state.measured_power = fmaxf(s_power_state.measure_lpf.out, 0.0f);
@@ -458,7 +518,6 @@ static void chassis_ramp_update(float dt)
  */
 #include "app_sentry_chassis.h"
 #include "App/Vehicles/Sentry/Config/app_sentry_common.h"
-#include "legacy_adapter.h"
 #include "app_data_age.h"
 
 void app_sentry_chassis_ctrl(const app_chassis_input_t *input, app_chassis_output_t *output)
@@ -466,7 +525,7 @@ void app_sentry_chassis_ctrl(const app_chassis_input_t *input, app_chassis_outpu
     static legacy_chassis_input_t s_legacy_input;
     static legacy_chassis_output_t s_legacy_output;
     legacy_chassis_input_t *v = &s_legacy_input;
-    legacy_feedback(&input->feedback, &v->feedback);
+    sentry_control_feedback(&input->feedback, &v->feedback);
     v->can.speed = (legacy_chassis_speed_cmd_t){
         lib_quantize_i16(input->can.speed.vx, .001f), lib_quantize_i16(input->can.speed.vy, .001f),
         lib_quantize_i16(input->can.speed.vz, .001f),

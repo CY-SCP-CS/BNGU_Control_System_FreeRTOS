@@ -77,4 +77,44 @@ static inline int16_t lib_quantize_i16(float value, float per_lsb)
     }
     return (int16_t)lroundf(raw);
 }
+
+/**
+ * @brief  将弧度换算为四舍五入的 13 位编码器计数。
+ * @param  value 输入角度，单位 rad；调用者保证结果可由 uint16_t 表示。
+ * @return 编码器计数，不执行单圈归一化或机械零位补偿。
+ */
+static inline uint16_t lib_rad_to_enc13_round(float value)
+{
+    return (uint16_t)lroundf(value / LIB_RAD_PER_ENC13);
+}
+
+/**
+ * @brief  将角速度换算为饱和的整数转速。
+ * @param  value 角速度，单位 rad/s。
+ * @return 转速，单位 RPM；四舍五入并饱和到 int16_t，非法值返回 0。
+ */
+static inline int16_t lib_rad_s_to_rpm_i16(float value)
+{
+    return lib_quantize_i16(value, LIB_RAD_S_PER_RPM);
+}
+
+/**
+ * @brief  将物理量换算为百分之一单位的无符号整数。
+ * @param  value 原单位数值；须非负、有限且舍入后可由 uint16_t 表示。
+ * @return value 乘 100 后四舍五入的整数；调用者负责范围检查。
+ */
+static inline uint16_t lib_to_centi_u16(float value)
+{
+    return (uint16_t)lroundf(value * 100.0f);
+}
+
+/**
+ * @brief  将加速度从 m/s² 换算为标准重力加速度倍数。
+ * @param  value 输入加速度，单位 m/s²。
+ * @return 以 g 为单位的加速度，保留符号。
+ */
+static inline float lib_m_s2_to_g(float value)
+{
+    return value / LIB_STANDARD_GRAVITY_M_S2;
+}
 #endif

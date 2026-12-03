@@ -1,8 +1,8 @@
 /** @file app_task_dbus_port.c
  * @brief Module-owned DMA instance and receive adapter; hardware is provided by Assembly.
  */
-#include "app_task_dbus_port.h"
 #include "app_task_dbus_internal.h"
+#include "drv_dbus_port.h"
 #include "app_rtos.h"
 static drv_dbus_port_t s_dbus;
 static void dbus_receive(void *context, drv_io_event_t event, const uint8_t *bytes, uint16_t length)

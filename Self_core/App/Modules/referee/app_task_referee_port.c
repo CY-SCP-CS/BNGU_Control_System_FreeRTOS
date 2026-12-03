@@ -19,9 +19,9 @@ static void referee_receive(void *context, drv_io_event_t event, const uint8_t *
     }
 }
 
-bool app_task_referee_port_start(UART_HandleTypeDef *uart)
+bool app_task_referee_port_start(void)
 {
-    return drv_referee_port_init(&s_referee, uart, referee_receive, NULL);
+    return drv_referee_port_init_board(&s_referee, referee_receive, NULL);
 }
 void app_task_referee_port_stop(void)
 {

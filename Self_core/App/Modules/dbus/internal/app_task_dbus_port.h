@@ -7,7 +7,7 @@
  * @param  uart         本模块独占的 UART 句柄。
  * @return true 表示启动成功；false 表示绑定或接收启动失败。
  */
-bool app_task_dbus_port_start(UART_HandleTypeDef *uart);
+bool app_task_dbus_port_start(void);
 /**
  * @brief  停止本模块接收并释放 UART 回调绑定。
  */

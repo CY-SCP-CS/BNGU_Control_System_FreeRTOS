@@ -328,6 +328,23 @@ uint8_t drv_imu_port_init(drv_imu_port_t *p, drv_imu_t *imu, const drv_imu_port_
     return !p->init_io_failed;
 }
 
+uint8_t drv_imu_port_init_board(drv_imu_port_t *p, drv_imu_t *imu,
+                                drv_imu_receive_t receive, void *context,
+                                drv_imu_delay_t delay, void *delay_context)
+{
+    /* 当前板 BMI088：SPI1、ACC_CS=PA4、GYRO_CS=PB0、加热器=TIM10_CH1。 */
+    static const drv_imu_port_config_t board_config = {
+        .spi = &hspi1,
+        .acc_gpio = GPIOA,
+        .acc_pin = GPIO_PIN_4,
+        .gyro_gpio = GPIOB,
+        .gyro_pin = GPIO_PIN_0,
+        .heater = &htim10,
+        .heater_channel = TIM_CHANNEL_1,
+    };
+    return drv_imu_port_init(p, imu, &board_config, receive, context, delay, delay_context);
+}
+
 /**
  * @brief  接受一次硬件采样节拍并尝试启动 ACC DMA。
  * @param  tick         触发时内核 tick。

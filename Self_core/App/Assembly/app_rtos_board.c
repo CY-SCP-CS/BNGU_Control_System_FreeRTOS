@@ -28,31 +28,18 @@ static void app_devices_stop(void);
 #include "app_task_referee_port.h"
 #include "app_task_imu_port.h"
 
-static void app_devices_configure(void)
-{
-    const drv_imu_port_config_t config = {
-        .spi = &hspi1,
-        .acc_gpio = GPIOA,
-        .acc_pin = GPIO_PIN_4,
-        .gyro_gpio = GPIOB,
-        .gyro_pin = GPIO_PIN_0,
-        .heater = &htim10,
-        .heater_channel = TIM_CHANNEL_1,
-    };
-    app_task_imu_port_configure(&config);
-}
-
+/* 装配层只管理设备生命周期；本板外设映射由 drv_*_port_init_board() 绑定，移植时调整对应端口实现。 */
 static bool app_devices_start(void)
 {
 #if APP_BOARD_HAS_DBUS
-    if (!app_task_dbus_port_start(&huart3))
+    if (!app_task_dbus_port_start())
     {
         app_devices_stop();
         return false;
     }
 #endif
 #if APP_BOARD_HAS_REFEREE
-    if (!app_task_referee_port_start(&huart6))
+    if (!app_task_referee_port_start())
     {
         app_devices_stop();
         return false;
@@ -100,7 +87,6 @@ static void app_init(void)
 void app_rtos_board_init(void)
 {
     app_init();
-    app_devices_configure();
     app_rtos_port_init();
     app_task_log_port_init();
     drv_led_port_init();

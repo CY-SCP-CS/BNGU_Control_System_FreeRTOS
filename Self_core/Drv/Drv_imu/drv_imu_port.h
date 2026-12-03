@@ -68,6 +68,13 @@ uint8_t drv_imu_port_init(drv_imu_port_t *port, drv_imu_t *imu, const drv_imu_po
                           drv_imu_receive_t receive, void *context, drv_imu_delay_t delay,
                           void *delay_context);
 /**
+ * @brief 使用本板 BMI088 的 SPI/片选/加热器映射初始化；通用自定义映射仍可调用 init。
+ * @note 移植到不同板子时，在 drv_imu_port.c 的本板映射处调整资源。
+ */
+uint8_t drv_imu_port_init_board(drv_imu_port_t *port, drv_imu_t *imu,
+                                drv_imu_receive_t receive, void *context,
+                                drv_imu_delay_t delay, void *delay_context);
+/**
  * @brief 非阻塞接受一次硬件采样触发。
  * @param[in,out] port 已初始化实例，非 NULL。
  * @param[in] tick 内核 tick。

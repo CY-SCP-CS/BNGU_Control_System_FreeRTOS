@@ -7,11 +7,6 @@
 #include "app_task_monitor.h"
 #include "drv_mag_port.h"
 static drv_imu_port_t s_imu;
-static drv_imu_port_config_t s_config;
-void app_task_imu_port_configure(const drv_imu_port_config_t *config)
-{
-    s_config = *config;
-}
 static void imu_receive(void *context, drv_io_event_t event, const drv_imu_dma_sample_t *sample)
 {
     (void)context;
@@ -37,7 +32,7 @@ static void delay_ms(void *context, uint32_t ms)
 
 bool app_task_imu_port_prepare(drv_imu_t *imu)
 {
-    bool ok = drv_imu_port_init(&s_imu, imu, &s_config, imu_receive, NULL, delay_ms, NULL);
+    bool ok = drv_imu_port_init_board(&s_imu, imu, imu_receive, NULL, delay_ms, NULL);
     if (ok)
     {
         /* Missing external magnetometer is diagnostic, not an initialization failure. */

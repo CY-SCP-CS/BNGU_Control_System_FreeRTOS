@@ -107,6 +107,13 @@ uint8_t drv_referee_port_init(drv_referee_port_t *port, UART_HandleTypeDef *uart
     return restart(port);
 }
 
+uint8_t drv_referee_port_init_board(drv_referee_port_t *port, drv_referee_receive_t receive,
+                                    void *context)
+{
+    /* 本板裁判系统接 USART6；通用多实例接入仍可调用 drv_referee_port_init()。 */
+    return drv_referee_port_init(port, &huart6, receive, context);
+}
+
 uint8_t drv_referee_port_poll(drv_referee_port_t *port)
 {
     if (!port || !port->uart)

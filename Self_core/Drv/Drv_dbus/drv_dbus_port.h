@@ -39,6 +39,9 @@ typedef struct
  */
 uint8_t drv_dbus_port_init(drv_dbus_port_t *port, UART_HandleTypeDef *uart,
                            drv_dbus_receive_t receive, void *context);
+/** @brief 本板默认绑定入口；移植时在端口实现中调整 UART 映射。 */
+uint8_t drv_dbus_port_init_board(drv_dbus_port_t *port, drv_dbus_receive_t receive,
+                                 void *context);
 /**
  * @brief 接收错误后尝试一次 DMA 重启。
  * @param[in,out] port 已注册实例，非 NULL。

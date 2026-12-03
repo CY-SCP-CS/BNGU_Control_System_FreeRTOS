@@ -102,6 +102,13 @@ uint8_t drv_dbus_port_init(drv_dbus_port_t *port, UART_HandleTypeDef *uart,
     return restart(port);
 }
 
+uint8_t drv_dbus_port_init_board(drv_dbus_port_t *port, drv_dbus_receive_t receive,
+                                 void *context)
+{
+    /* 本板 DBUS 接 USART3；通用多实例接入仍可调用 drv_dbus_port_init()。 */
+    return drv_dbus_port_init(port, &huart3, receive, context);
+}
+
 uint8_t drv_dbus_port_poll(drv_dbus_port_t *port)
 {
     if (!port || !port->uart)

@@ -20,9 +20,9 @@ static void dbus_receive(void *context, drv_io_event_t event, const uint8_t *byt
     }
 }
 
-bool app_task_dbus_port_start(UART_HandleTypeDef *uart)
+bool app_task_dbus_port_start(void)
 {
-    return drv_dbus_port_init(&s_dbus, uart, dbus_receive, NULL);
+    return drv_dbus_port_init_board(&s_dbus, dbus_receive, NULL);
 }
 void app_task_dbus_port_stop(void)
 {

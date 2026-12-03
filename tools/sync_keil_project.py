@@ -132,7 +132,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--board", choices=("GIMBAL", "CHASSIS"))
     parser.add_argument("--log-mode", choices=("TEXT", "VOFA"))
-    parser.add_argument("--preset", help="已配置的 CMake 预设，例如 NAVIGATION_TEXT；同步车组、板型、日志与 UI 宏")
+    parser.add_argument("--preset", help="已配置的 CMake 预设，例如 GIMBAL_TEXT；同步车组、板型、日志与 UI 宏")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     project = root / "MDK-ARM/BNGU_Control_System_FreeRTOS.uvprojx"

@@ -13,7 +13,7 @@ sources = ['tests/vehicles/test_can_vehicle.c', 'Self_core/App/Modules/can/app_v
            'Self_core/App/Modules/can/app_chassis_comm.c',
            'Self_core/App/Modules/can/app_gimbal_comm.c', 'Self_core/Lib/Lib_math/lib_math.c']
 with tempfile.TemporaryDirectory() as tmp:
-    for robot in ('SENTRY', 'NAVIGATION', 'ARMORED'):
+    for robot in ('SENTRY',):
         exe = str(Path(tmp) / (robot + '.exe'))
         subprocess.run([cc, '-std=c11', '-Wall', '-Wextra', '-Werror', '-mno-ms-bitfields',
                         '-DCURRENT_ROBOT=ROBOT_' + robot, '-DCURRENT_BOARD=BOARD_CHASSIS',
@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         *[str(root / p) for p in sources], '-lm', '-o', exe], check=True)
         subprocess.run([exe], check=True)
         print('PASS vehicle CAN isolation:', robot)
-    for robot, board in [('HERO', 'CHASSIS')]:
+    for robot, board in [('HERO', 'CHASSIS'), ('NAVIGATION', 'CHASSIS'), ('ARMORED', 'CHASSIS')]:
         result = subprocess.run([cc, '-x', 'c', '-fsyntax-only', '-DCURRENT_ROBOT=ROBOT_' + robot,
                                  '-DCURRENT_BOARD=BOARD_' + board, '-I' + str(root / 'Self_core'), '-'],
                                 input='#include "project_cfg.h"\n', text=True, capture_output=True)

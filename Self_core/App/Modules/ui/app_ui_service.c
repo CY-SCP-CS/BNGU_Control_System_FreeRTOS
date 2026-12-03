@@ -3,7 +3,7 @@
  */
 #include "app_ui_service.h"
 #include "app_ui_io.h"
-#include "app_Armored_ui.h"
+#include "app_ui_widgets.h"
 #include "ui_interface.h"
 #include "app_ui_port.h"
 #include "cmsis_os2.h"
@@ -23,7 +23,7 @@ void app_ui_service_init(void)
 #if APP_UI_MODE == 2
     app_control_ui_init(); /* Source simulator fixture, explicitly opted in. */
 #else
-    app_Armored_ui_init(&s_friction, &s_heat, &s_limit, &s_ammo, &s_pitch_deg, &s_control);
+    app_ui_widgets_init(&s_friction, &s_heat, &s_limit, &s_ammo, &s_pitch_deg, &s_control);
 #endif
 #endif
 }
@@ -45,7 +45,7 @@ void app_ui_service_poll(const app_ref_snapshot_t *referee)
 #else
     (void)referee;
 #endif
-    app_Armored_ui_process();
+    app_ui_widgets_process();
 #else
     (void)referee;
 #endif

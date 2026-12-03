@@ -2,7 +2,7 @@
 // Created by 33140 on 2026/10/13.
 //
 
-#include "app_Armored_ui.h"
+#include "app_ui_widgets.h"
 #include "drv_referee.h"
 #include "app_ui_io.h"
 #include "ui.h"
@@ -10,7 +10,7 @@
 #include <math.h>
 #include <string.h>
 
-static app_Armored_ui_data_t s_ui_data; //要画UI的数据
+static app_ui_widgets_data_t s_ui_data; //要画UI的数据
 
 typedef struct
 {
@@ -18,7 +18,7 @@ typedef struct
     uint8_t sent;                            // 0=尚未启动添加帧发送，1=已启动
 } app_ui_object_t;
 
-void app_Armored_ui_init(uint8_t *friction_state, uint16_t *heat, uint16_t *heat_limit,
+void app_ui_widgets_init(uint8_t *friction_state, uint16_t *heat, uint16_t *heat_limit,
                          uint16_t *projectile_allowance, float *pitch_deg, uint8_t *control_mode)
 {
     s_ui_data.initial = 0U;
@@ -485,7 +485,7 @@ static uint8_t pitch_generated_config(void)
     return 1U;
 }
 
-void app_Armored_ui_process(void)
+void app_ui_widgets_process(void)
 {
 
     static uint32_t s_ui_last_tick;
@@ -526,7 +526,7 @@ struct
 
 void app_control_ui_init(void)
 {
-    app_Armored_ui_init(&fake_data.friction_state, &fake_data.heat, &fake_data.heat_limit,
+    app_ui_widgets_init(&fake_data.friction_state, &fake_data.heat, &fake_data.heat_limit,
                         &fake_data.projectile_allowance, &fake_data.pitch_deg,
                         &fake_data.control_mode);
 }

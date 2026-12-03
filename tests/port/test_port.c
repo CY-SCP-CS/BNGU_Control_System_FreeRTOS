@@ -1,6 +1,5 @@
-#include "app_gimbal_command_merge.h"
 /** @file test_port.c
- * @brief 裸机功能迁移回归：输入映射、控制单位、协议及导航仲裁。
+ * @brief 裸机功能迁移回归：输入映射、控制单位、协议及失效门控。
  */
 #include <assert.h>
 #include <stdlib.h>
@@ -23,7 +22,6 @@
 #include "app_sentry_shoot.h"
 #include "App/Vehicles/Sentry/Config/app_sentry_common.h"
 #include "app_vehicle_can.h"
-#include "navigation_ctrl.h"
 #include "drv_motor.h"
 #include "drv_referee.h"
 #include "drv_vofa.h"
@@ -153,7 +151,7 @@ static void test_wire(void)
     m.value.gimbal.yaw = LIB_RAD_PER_DEG * 90;
     m.value.gimbal.pitch = LIB_RAD_PER_DEG * -30;
     m.value.gimbal.quat.q0 = 1;
-#if CURRENT_ROBOT == ROBOT_SENTRY && CURRENT_BOARD == BOARD_GIMBAL
+#if 1 && CURRENT_BOARD == BOARD_GIMBAL
     assert(app_vehicle_can_encode(&m, f) == 3);
     assert(f[0].std_id == 0x122 && f[0].dlc == 4 && f[1].std_id == 0x124 && f[1].dlc == 4 &&
            f[2].std_id == 0x233);
@@ -169,15 +167,6 @@ static void test_wire(void)
     assert(memcmp(data, frame, 36) == 0);
     const uint8_t tail[] = {0, 0, 0x80, 0x7f};
     assert(memcmp(frame + 36, tail, 4) == 0);
-#if CURRENT_ROBOT == ROBOT_NAVIGATION
-    m.type = APP_CAN_CHAS_CURRENT;
-    for (unsigned i = 0; i < 4; i++)
-    {
-        m.value.current[i] = 100 + i;
-    }
-    assert(app_vehicle_can_encode(&m, f) == 1);
-    assert(f[0].std_id == 0x200 && f[0].data[7] == 103);
-#endif
     uint8_t command[8];
     memset(command, 0x55, 8);
     assert(!drv_motor_dm_command_frame(command, 0));
@@ -197,60 +186,6 @@ static void test_wire(void)
     (void)drv_referee_process(&parser, packet, 4);
     (void)drv_referee_process(&parser, packet + 4, n - 4);
     assert(parser.s_frames == 1);
-}
-static void test_navigation(void)
-{
-    app_navigation_input_t in = {0};
-    app_dbus_snapshot_t dbus = {0};
-    app_imu_snapshot_t imu = {0};
-    app_chassis_output_t out;
-    recent(&in.chassis.feedback, 100);
-    in.chassis.command_valid = 1;
-    in.chassis.command_tick = 100;
-    dbus.tick = 100;
-    navigation_ctrl_init();
-    dbus.valid = 1;
-    dbus.switch_s1 = 3;
-    dbus.switch_s2 = 3;
-    dbus.channel_norm[3] = .2f;
-    navigation_ctrl_step(&in, &dbus, &imu, 100, &out);
-    near(out.target.vx_speed, 1.2f, 1e-5f);
-    assert(out.current[0] < 0 && out.current[1] > 0 && out.current[2] < 0 && out.current[3] > 0);
-    dbus.switch_s2 = 1;
-    navigation_ctrl_step(&in, &dbus, &imu, 100, &out);
-    for (unsigned i = 0; i < 4; i++)
-    {
-        assert(out.current[i] == 0);
-    }
-    imu.valid = 1;
-    imu.sampled = imu.device_valid = imu.filter_ready = 1;
-    imu.tick = 100;
-    imu.euler.yaw = LIB_RAD_PER_DEG * 90;
-    navigation_ctrl_step(&in, &dbus, &imu, 100, &out);
-    assert(out.current[0] > 0 && out.current[1] < 0 && out.current[2] < 0 && out.current[3] > 0);
-    navigation_ctrl_step(&in, &dbus, &imu, 121, &out);
-    for (unsigned i = 0; i < 4; i++)
-    {
-        assert(out.current[i] == 0);
-    }
-    dbus.switch_s1 = 1;
-    navigation_ctrl_step(&in, &dbus, &imu, 121, &out);
-    for (unsigned i = 0; i < 4; i++)
-    {
-        assert(out.current[i] == 0);
-    }
-    dbus.switch_s1 = 2;
-    recent(&in.chassis.feedback, 121);
-    in.chassis.can.speed.vx = .7f;
-    in.chassis.can.speed.power_pct=1;
-    navigation_ctrl_step(&in, &dbus, &imu, 121, &out);
-    near(out.target.vx_speed, .7f, 1e-6f);
-    dbus.valid = 0;
-    navigation_ctrl_step(&in, &dbus, &imu, 121, &out);
-    for (unsigned i = 0; i < 4; i++)
-    {
-        assert(out.current[i] == 0);
-    }
 }
 static void test_freshness(void)
 {
@@ -294,35 +229,9 @@ static void test_freshness(void)
     c.feedback.power_valid = 0;
     app_sentry_chassis_ctrl(&c, &co);
     near(co.target.vx_speed, 0, 0);
-    /* Navigation also stops on radio/CAN/motor expiry. */
-    app_navigation_input_t nav = {0};
-    app_dbus_snapshot_t d = {0};
-    app_imu_snapshot_t imu = {0};
-    navigation_ctrl_init();
-    d.valid = 1;
-    d.tick = 100;
-    d.switch_s1 = 3;
-    d.switch_s2 = 3;
-    d.channel_norm[3] = .2f;
-    recent(&c.feedback, 201);
-    nav.chassis = c;
-    navigation_ctrl_step(&nav, &d, &imu, 201, &co);
-    near(co.target.vx_speed, 0, 0);
-    d.tick = 201;
-    d.switch_s1 = 2;
-    c.command_valid = 0;
-    nav.chassis = c;
-    navigation_ctrl_step(&nav, &d, &imu, 201, &co);
-    near(co.target.vx_speed, 0, 0);
-    c.command_valid = 1;
-    c.command_tick = 201;
-    c.feedback.motor_valid[0] = 0;
-    nav.chassis = c;
-    navigation_ctrl_step(&nav, &d, &imu, 201, &co);
-    near(co.target.vx_speed, 0, 0);
+
 }
 
-#include "Drv/Drv_game_controller/drv_game_controller.h"
 #include "app_can_output_policy.h"
 static void gimbal_refresh(app_gimbal_input_t *in, uint32_t tick)
 {
@@ -438,38 +347,6 @@ static void test_migrated_control(void)
     assert(app_can_frame_prepare(&f, 201) && f.data[1] == 0);
     f.std_id = 0x124;
     assert(!app_can_frame_prepare(&f, 121));
-    drv_game_controller_buttons_t pad = {0};
-    assert(drv_game_controller_decode((const uint8_t *)"JOY,1,-1,0,.5", &pad));
-    assert(!drv_game_controller_decode((const uint8_t *)"JOY,nan,0,0,0", &pad));
-    assert(!drv_game_controller_decode((const uint8_t *)"JOY,0,0,0,0garbage", &pad));
-    assert(!drv_game_controller_decode((const uint8_t *)"JOY,2,0,0,0", &pad));
-
-    app_can_ctrl_msg_t delta = {.type = APP_CAN_CMD_SPEED_NO_SHOOT,
-                                .updated_mask = APP_GIMBAL_COMM_UPDATE_SPEED_NO_SHOOT,
-                                .tick = 100};
-    delta.value.angular_velocity.yaw_rate = .1f;
-    uint8_t radar = 0;
-    app_gimbal_input_t merged = {0};
-    app_gimbal_command_merge(&merged, &delta, &radar);
-    app_gimbal_command_merge(&merged, &delta, &radar);
-    near(merged.can.speed_no_shoot.yaw_rate, .1f, 1e-6f);
-    app_dbus_snapshot_t radio = {0};
-    app_imu_snapshot_t nav_imu = {0};
-    radio.valid = 1;
-    radio.tick = 100;
-    radio.switch_s1 = 1;
-    radio.switch_s2 = 3;
-    app_navigation_input_t nav = {.chassis = c};
-    nav.gamepad = (app_gamepad_snapshot_t){.ly = .5f, .tick = 100, .valid = 1};
-    recent(&nav.chassis.feedback, 100);
-    navigation_ctrl_init();
-    navigation_ctrl_step(&nav, &radio, &nav_imu, 100, &co);
-    near(co.target.vx_speed, -3, 1e-6f);
-    radio.tick = 201;
-    recent(&nav.chassis.feedback, 201);
-    navigation_ctrl_step(&nav, &radio, &nav_imu, 201, &co);
-    near(co.target.vx_speed, 0, 0);
-
     /* Exact 2027 referee payload sizes, interaction validation and context isolation. */
     drv_referee_context_t ctx;
     drv_referee_init(&ctx);
@@ -552,8 +429,7 @@ int main(void)
     test_gimbal();
     test_shoot();
     test_wire();
-    test_navigation();
     test_freshness();
-    puts("PASS: input, gimbal, launcher, CAN, VOFA, referee, DM and navigation");
+    puts("PASS: input, gimbal, launcher, CAN, VOFA, referee, DM");
     return 0;
 }

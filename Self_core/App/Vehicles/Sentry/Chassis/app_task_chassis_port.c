@@ -1,5 +1,5 @@
 /** Sentry chassis ready indication. */
-#include "app_task_chassis_io.h"
+#include "app_task_chassis.h"
 #include "drv_buzzer.h"
 #include "cmsis_os2.h"
 

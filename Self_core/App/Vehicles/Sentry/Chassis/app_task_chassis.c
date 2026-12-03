@@ -1,4 +1,3 @@
-#include "app_task_chassis_io.h"
 /**
  * @file    app_task_chassis.c
  * @brief   底盘输入整理、运动控制调用与电流提交

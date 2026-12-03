@@ -4,7 +4,6 @@
 #include "app_task_init.h"
 #include "app_rtos_setup.h"
 #include "app_task_chassis.h"
-#include "app_task_navigation.h"
 #include "app_task_gimbal.h"
 #include "app_rtos_kernel.h"
 #include "app_task_monitor.h"

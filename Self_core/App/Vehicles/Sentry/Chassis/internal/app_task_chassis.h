@@ -12,4 +12,6 @@
  */
 void Start_ctrl_chas_Task(void *argument);
 
+/* Private task/port collaboration; no HAL types in this header. */
+void app_task_chassis_ready_signal(void);
 #endif

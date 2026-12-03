@@ -16,15 +16,11 @@
 #endif
 
 // ========== [必改] 选择车组 ==========
-#define ROBOT_ARMORED 4
-#define ROBOT_INFANTRY 1
 #define ROBOT_SENTRY 2
-#define ROBOT_NAVIGATION 3
 
-/* 哨兵、导航、重装为三个独立车型。车组与板型分别选择：同一哨兵工程可构建云台板或底盘板。 */
+/* 当前仅提供哨兵车型，云台板与底盘板分别构建。 */
 #ifndef CURRENT_ROBOT
-#define CURRENT_ROBOT                                                                              \
-    ROBOT_SENTRY // ROBOT_SENTRY / ROBOT_NAVIGATION / ROBOT_ARMORED；重装整车控制尚未接入调度。
+#define CURRENT_ROBOT ROBOT_SENTRY
 #endif
 
 /* 编译时尽早拒绝无效板型，防止任务表与硬件角色不一致。 */
@@ -32,8 +28,7 @@
 #error "Unsupported CURRENT_BOARD"
 #endif
 
-#if CURRENT_ROBOT != ROBOT_SENTRY && CURRENT_ROBOT != ROBOT_NAVIGATION &&                          \
-    CURRENT_ROBOT != ROBOT_ARMORED
+#if CURRENT_ROBOT != ROBOT_SENTRY
 #error "Unsupported CURRENT_ROBOT"
 #endif
 
@@ -48,11 +43,7 @@
 #define IMU_MOUNT_ROLL_DEG 0.0f
 #endif
 #ifndef IMU_MOUNT_PITCH_DEG
-#if CURRENT_ROBOT == ROBOT_NAVIGATION
-#define IMU_MOUNT_PITCH_DEG 0.0f
-#else
 #define IMU_MOUNT_PITCH_DEG (-90.0f)
-#endif
 #endif
 #ifndef IMU_MOUNT_YAW_DEG
 #define IMU_MOUNT_YAW_DEG 0.0f

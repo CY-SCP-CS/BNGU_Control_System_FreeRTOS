@@ -90,7 +90,6 @@ MODULE(telemetry, 7)
         (void)argument;                                                                            \
     }
 ENTRY(Start_ctrl_chas_Task)
-ENTRY(Start_navigation_Task)
 ENTRY(Start_ctrl_gim_Task)
 ENTRY(Start_ctrl_shoot_Task)
 ENTRY(Start_comm_can_Task)
@@ -110,14 +109,6 @@ int main(int argc, char **argv)
     {
         enabled += !!app_rtos_task_table[i].enabled;
     }
-#if CURRENT_ROBOT == ROBOT_NAVIGATION && CURRENT_BOARD == BOARD_CHASSIS
-    assert(app_rtos_task_table[TASK_CHAS].entry == Start_navigation_Task);
-    assert(app_rtos_task_table[TASK_CHAS].enabled);
-    assert(!app_rtos_task_table[TASK_GIM].enabled && !app_rtos_task_table[TASK_SHOOT].enabled);
-#elif CURRENT_ROBOT == ROBOT_ARMORED || CURRENT_ROBOT == ROBOT_NAVIGATION
-    assert(!app_rtos_task_table[TASK_CHAS].enabled && !app_rtos_task_table[TASK_CHAS].entry);
-    assert(!app_rtos_task_table[TASK_GIM].enabled && !app_rtos_task_table[TASK_SHOOT].enabled);
-#endif
     ready = false;
     assert(!app_rtos_create_tasks() && step == 0);
     ready = true;

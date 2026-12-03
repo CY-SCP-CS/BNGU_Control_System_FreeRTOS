@@ -332,7 +332,7 @@
               <MiscControls />
               <Define>USE_HAL_DRIVER,STM32F407xx,APP_RTOS_ENABLE_EXAMPLES=0,CURRENT_ROBOT=ROBOT_SENTRY,APP_UI_MODE=0,CURRENT_BOARD=BOARD_GIMBAL,APP_LOG_VOFA=0</Define>
               <Undefine />
-              <IncludePath>../Core/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy;../Middlewares/Third_Party/FreeRTOS/Source/include;../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2;../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F;../Drivers/CMSIS/Device/ST/STM32F4xx/Include;../Drivers/CMSIS/Include;../Self_core/App/Modules/shoot;../Self_core/App/Modules/shoot/internal;../Self_core/App/Contracts;../Self_core/Lib/Lib_math;../Self_core;../Self_core/App/Config;../Self_core/Lib/Lib_Typedef;../Self_core/Lib/Lib_filter;../Self_core/Lib/Lib_pid;../Self_core/Os/FreeRTOS;../Self_core/Os/Port;../Self_core/Drv/Drv_buzzer;../Self_core/Drv/Drv_dbus;../Self_core/Drv/Drv_game_controller;../Self_core/Drv/Drv_imu;../Self_core/Drv/Drv_led;../Self_core/Drv/Drv_mag;../Self_core/Drv/Drv_melody;../Self_core/Drv/Drv_motor;../Self_core/Drv/Drv_power_measure;../Self_core/Drv/Drv_referee;../Self_core/Drv/Drv_vofa;../Self_core/Drv;../Self_core/App/Runtime;../Self_core/App/Modules/can;../Self_core/App/Modules/can/internal;../Self_core/App/Modules/health;../Self_core/Bsp;../Self_core/App/Modules/dbus;../Self_core/App/Modules/dbus/internal;../Self_core/App/Modules/referee;../Self_core/App/Modules/referee/internal;../Self_core/App/Modules/ui;../Self_core/App/Modules/imu;../Self_core/App/Modules/imu/internal;../Self_core/App/Modules/health/internal;../Self_core/App/Modules/log;../Self_core/App/Modules/log/internal;../Self_core/App/Modules/telemetry;../Self_core/App/Modules/telemetry/internal;../Self_core/App/Modules/ui/internal;../Self_core/App/Modules/ui/ui_generated;../Self_core/App/Vehicles/Sentry/Gimbal/Shoot;../Self_core/App/Vehicles/Sentry/Gimbal/Shoot/internal;../Self_core/App/Modules/control_support/internal;../Self_core/App/Modules/control_support;../Self_core/App/Vehicles/Sentry/Gimbal;../Self_core/App/Vehicles/Sentry/Gimbal/internal;../Self_core/App/Runtime/internal;../Self_core/App/Assembly;../Self_core/App/Vehicles/Armored/Chassis/internal;../Self_core/App/Vehicles/Sentry/Chassis/internal;../Self_core/App/Vehicles/Navigation/Chassis/internal;../Self_core/App/Vehicles/Armored/Chassis;../Self_core/App/Vehicles/Sentry/Chassis;../Self_core/App/Vehicles/Navigation/Chassis</IncludePath>
+              <IncludePath>../Core/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy;../Middlewares/Third_Party/FreeRTOS/Source/include;../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2;../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F;../Drivers/CMSIS/Device/ST/STM32F4xx/Include;../Drivers/CMSIS/Include;../Self_core/App/Modules/shoot;../Self_core/App/Modules/shoot/internal;../Self_core/App/Contracts;../Self_core/Lib/Lib_math;../Self_core;../Self_core/App/Config;../Self_core/Lib/Lib_Typedef;../Self_core/Lib/Lib_filter;../Self_core/Lib/Lib_pid;../Self_core/Os/FreeRTOS;../Self_core/Os/Port;../Self_core/Drv/Drv_buzzer;../Self_core/Drv/Drv_dbus;../Self_core/Drv/Drv_imu;../Self_core/Drv/Drv_led;../Self_core/Drv/Drv_mag;../Self_core/Drv/Drv_melody;../Self_core/Drv/Drv_motor;../Self_core/Drv/Drv_power_measure;../Self_core/Drv/Drv_referee;../Self_core/Drv/Drv_vofa;../Self_core/Drv;../Self_core/App/Runtime;../Self_core/App/Modules/can;../Self_core/App/Modules/can/internal;../Self_core/App/Modules/health;../Self_core/Bsp;../Self_core/App/Modules/dbus;../Self_core/App/Modules/dbus/internal;../Self_core/App/Modules/referee;../Self_core/App/Modules/referee/internal;../Self_core/App/Modules/ui;../Self_core/App/Modules/imu;../Self_core/App/Modules/imu/internal;../Self_core/App/Modules/health/internal;../Self_core/App/Modules/log;../Self_core/App/Modules/log/internal;../Self_core/App/Modules/telemetry;../Self_core/App/Modules/telemetry/internal;../Self_core/App/Modules/ui/internal;../Self_core/App/Modules/ui/ui_generated;../Self_core/App/Vehicles/Sentry/Gimbal/Shoot;../Self_core/App/Vehicles/Sentry/Gimbal/Shoot/internal;../Self_core/App/Modules/control_support/internal;../Self_core/App/Modules/control_support;../Self_core/App/Vehicles/Sentry/Gimbal;../Self_core/App/Vehicles/Sentry/Gimbal/internal;../Self_core/App/Runtime/internal;../Self_core/App/Assembly;../Self_core/App/Vehicles/Sentry/Chassis/internal;../Self_core/App/Vehicles/Sentry/Chassis</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -1117,9 +1117,9 @@
           <GroupName>Self_core/App/Modules/ui</GroupName>
           <Files>
             <File>
-              <FileName>app_Armored_ui.c</FileName>
+              <FileName>app_ui_widgets.c</FileName>
               <FileType>1</FileType>
-              <FilePath>../Self_core/App/Modules/ui/app_Armored_ui.c</FilePath>
+              <FilePath>../Self_core/App/Modules/ui/app_ui_widgets.c</FilePath>
             </File>
             <File>
               <FileName>app_ui_io.c</FileName>
@@ -1220,16 +1220,6 @@
               <FileName>app_rtos_setup.c</FileName>
               <FileType>1</FileType>
               <FilePath>../Self_core/App/Assembly/app_rtos_setup.c</FilePath>
-            </File>
-          </Files>
-        </Group>
-        <Group>
-          <GroupName>Self_core/Drv/Drv_game_controller</GroupName>
-          <Files>
-            <File>
-              <FileName>drv_game_controller.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>../Self_core/Drv/Drv_game_controller/drv_game_controller.c</FilePath>
             </File>
           </Files>
         </Group>

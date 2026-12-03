@@ -20,7 +20,7 @@ def owner(path):
     if parts[:2] == ('App', 'Vehicles') and len(parts) > 3 and parts[3] == 'Config':
         return 'Config'
     if parts[:2] == ('App', 'Vehicles'):
-        paths = {'Sentry/Gimbal': 'gimbal', 'Sentry/Gimbal/Shoot': 'shoot', 'Sentry/Chassis': 'chassis', 'Navigation/Chassis': 'navigation', 'Armored/Chassis': 'armored'}
+        paths = {'Sentry/Gimbal': 'gimbal', 'Sentry/Gimbal/Shoot': 'shoot', 'Sentry/Chassis': 'chassis'}
         for prefix in sorted(paths, key=len, reverse=True):
             if '/'.join(parts[2:]).startswith(prefix + '/'):
                 return 'module:' + paths[prefix]
@@ -107,8 +107,7 @@ def audit(root, compile_commands=None):
                 errors.append(f'{source}: module depends on Assembly: {include}')
             private = 'internal' in rel_target.parts or 'ui_generated' in rel_target.parts
             legacy_consumer = (destination == 'module:control_support' and
-                               origin in {'module:gimbal', 'module:chassis', 'module:shoot',
-                                          'module:navigation', 'module:armored'})
+                               origin in {'module:gimbal', 'module:chassis', 'module:shoot'})
             if private and origin != destination and origin != 'Assembly' and not legacy_consumer:
                 errors.append(f'{source}: private header escape: {include}')
     file_cycles, module_cycles, layer_cycles = cycles(graph), cycles(modules), cycles(layers)

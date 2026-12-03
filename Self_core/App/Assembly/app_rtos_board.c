@@ -13,14 +13,10 @@
 #include "app_task_imu_internal.h"
 
 #include "app_task_imu_port.h"
-#if CURRENT_ROBOT == ROBOT_NAVIGATION && CURRENT_BOARD == BOARD_CHASSIS
-#include "navigation_ctrl.h"
-#elif CURRENT_ROBOT == ROBOT_ARMORED && CURRENT_BOARD == BOARD_CHASSIS
-#include "app_Armored_mecanum.h"
-#elif APP_BOARD_HAS_GIMBAL
+#if APP_BOARD_HAS_GIMBAL
 #include "app_sentry_gimbal.h"
 #include "app_sentry_shoot.h"
-#elif CURRENT_ROBOT == ROBOT_SENTRY
+#else
 #include "app_sentry_chassis.h"
 #endif
 #include "bsp_tim.h"
@@ -93,15 +89,10 @@ static void imu_tick(void)
  */
 static void app_init(void)
 {
-#if CURRENT_ROBOT == ROBOT_NAVIGATION && CURRENT_BOARD == BOARD_CHASSIS
-    navigation_ctrl_init();
-#elif CURRENT_ROBOT == ROBOT_ARMORED && CURRENT_BOARD == BOARD_CHASSIS
-    /* Separate vehicle: wheel algorithms initialized; no complete control task defined. */
-    mecnum_init();
-#elif APP_BOARD_HAS_GIMBAL
+#if APP_BOARD_HAS_GIMBAL
     app_sentry_gimbal_init();
     app_sentry_shoot_init();
-#elif CURRENT_ROBOT == ROBOT_SENTRY
+#else
     app_sentry_chassis_init();
 #endif
 }

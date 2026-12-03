@@ -52,14 +52,6 @@ app_vehicle_can_result_t app_vehicle_can_decode(const app_can_frame_t *frame,
     }
 #endif
 
-#if CURRENT_ROBOT == ROBOT_ARMORED ||                                                              \
-    (CURRENT_ROBOT == ROBOT_NAVIGATION && CURRENT_BOARD == BOARD_GIMBAL)
-    (void)frame;
-    (void)feedback;
-    (void)command;
-    (void)motor_index;
-    return APP_VEHICLE_CAN_IGNORED; /* No armored vehicle protocol owner has been assembled. */
-#endif
     if (frame->bus == 2)
     {
         int index = -1;
@@ -78,14 +70,10 @@ app_vehicle_can_result_t app_vehicle_can_decode(const app_can_frame_t *frame,
         }
 #else
         /* 底盘反馈索引：右驱动、左驱动、左舵向、右舵向。 */
-#if CURRENT_ROBOT == ROBOT_NAVIGATION
-        const uint16_t ids[CHASSIS_MOTOR_COUNT] = {0x201, 0x202, 0x203, 0x204};
-#else
         const uint16_t ids[CHASSIS_MOTOR_COUNT] = {[M_DRIVE_R] = SENTRY_CAN_CHASSIS_DRIVE_R,
                                                    [M_DRIVE_L] = SENTRY_CAN_CHASSIS_DRIVE_L,
                                                    [M_STEER_L] = SENTRY_CAN_CHASSIS_STEER_L,
                                                    [M_STEER_R] = SENTRY_CAN_CHASSIS_STEER_R};
-#endif
         for (unsigned i = 0; i < CHASSIS_MOTOR_COUNT; i++)
         {
             if (frame->std_id == ids[i])
@@ -93,7 +81,6 @@ app_vehicle_can_result_t app_vehicle_can_decode(const app_can_frame_t *frame,
                 index = (int)i;
             }
         }
-#if CURRENT_ROBOT == ROBOT_SENTRY
         if (frame->std_id == SENTRY_CAN_CHASSIS_POWER)
         {
             if (frame->dlc != 8)
@@ -115,7 +102,6 @@ app_vehicle_can_result_t app_vehicle_can_decode(const app_can_frame_t *frame,
             feedback->power_valid = 1;
             return APP_VEHICLE_CAN_POWER;
         }
-#endif
 #endif
         if (index >= 0 && frame->dlc == 8)
         {
@@ -207,11 +193,7 @@ app_vehicle_can_result_t app_vehicle_can_decode(const app_can_frame_t *frame,
             return APP_VEHICLE_CAN_IGNORED;
     }
 #else
-#if CURRENT_ROBOT == ROBOT_NAVIGATION
-    if (frame->std_id != 0x111)
-#else
     if (frame->std_id != 0x111 && frame->std_id != 0x113 && frame->std_id != 0x115)
-#endif
     {
         return APP_VEHICLE_CAN_IGNORED;
     }
@@ -306,20 +288,9 @@ unsigned app_vehicle_can_encode(const app_ctrl_can_msg_t *m,
         return 1;
     }
 
-#if CURRENT_ROBOT == ROBOT_ARMORED ||                                                              \
-    (CURRENT_ROBOT == ROBOT_NAVIGATION && CURRENT_BOARD == BOARD_GIMBAL)
-    (void)m;
-    (void)frames;
-    return 0;
-#endif
     uint8_t bytes[8] = {0};
     unsigned count = 0;
-#if CURRENT_ROBOT == ROBOT_NAVIGATION
-    if (m->type != APP_CAN_TEST && m->type != APP_CAN_CHAS_CURRENT)
-    {
-        return 0;
-    }
-#elif APP_BOARD_HAS_GIMBAL
+#if APP_BOARD_HAS_GIMBAL
     if (m->type != APP_CAN_TEST && m->type != APP_CAN_GIM_CURRENT &&
         m->type != APP_CAN_SHOOT_CURRENT && m->type != APP_CAN_CHASSIS_CMD &&
         m->type != APP_CAN_GIM_FEEDBACK)
@@ -353,13 +324,6 @@ unsigned app_vehicle_can_encode(const app_ctrl_can_msg_t *m,
                          8, m);
             break;
         case APP_CAN_CHAS_CURRENT:
-#if CURRENT_ROBOT == ROBOT_NAVIGATION
-            for (unsigned i = 0; i < 4; ++i)
-            {
-                set_effort_raw(bytes, i, m->value.current[i]);
-            }
-            append_frame(frames, &count, 2, 0x200, bytes, 8, m);
-#else
             set_effort_raw(bytes, 0, m->value.current[0]);
             set_effort_raw(bytes, 1, m->value.current[1]);
             append_frame(frames, &count, 2, 0x200, bytes, 8, m);
@@ -367,7 +331,6 @@ unsigned app_vehicle_can_encode(const app_ctrl_can_msg_t *m,
             set_effort_raw(bytes, 0, m->value.current[2]);
             set_effort_raw(bytes, 1, m->value.current[3]);
             append_frame(frames, &count, 2, 0x1FF, bytes, 8, m);
-#endif
             break;
         case APP_CAN_CHASSIS_CMD:
         {

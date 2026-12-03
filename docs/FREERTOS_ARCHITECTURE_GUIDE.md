@@ -14,7 +14,7 @@ Self_core/
       gimbal/ chassis/ shoot/ 控制算法、任务和服务相邻
       can/ dbus/ referee/ imu/ 输入与通信模块
       health/ log/ telemetry/ 诊断服务
-      navigation/ armored/ ui/ 导航内核、实验机构与可选裁判 UI
+      ui/ 可选裁判 UI
       control_support/      旧算法数值适配与参数
     Assembly/               静态硬件实例、回调连接、初始化
     Runtime/                任务表、启动门控、周期与运行统计
@@ -34,7 +34,7 @@ Self_core/
 
 ## 调度与交付
 
-哨兵云台、底盘 1ms，发射 5ms；导航底盘任务 1ms 调度、算法 5ms，健康 20ms，控制使用 `osDelayUntil()` 绝对 tick。等待只表示进入就绪，实际运行受抢占影响。IMU 仅 TIM14 触发，DMA 完成后任务解析与姿态计算。初始化完成发布共同起始 tick，失败发布持久失败状态。
+哨兵云台、底盘 1ms，发射 5ms；健康 20ms，控制使用 `osDelayUntil()` 绝对 tick。等待只表示进入就绪，实际运行受抢占影响。IMU 仅 TIM14 触发，DMA 完成后任务解析与姿态计算。初始化完成发布共同起始 tick，失败发布持久失败状态。
 
 | 关系 | 机制 | 内容与失败策略 |
 |---|---|---|
@@ -101,7 +101,6 @@ CMake 启用示例：`cmake --preset GIMBAL_TEXT -DAPP_RTOS_ENABLE_EXAMPLES=ON`�
 
 ## 构建与验证
 
-配置/构建使用 GIMBAL_TEXT、GIMBAL_VOFA、CHASSIS_TEXT、CHASSIS_VOFA 四个哨兵 CMake 预设；导航使用 NAVIGATION_TEXT/VOFA，UI 使用 CHASSIS_UI_REFEREE/DEMO。CMake 从实际目标生成 `build/<预设>/self_core_manifest.json`，Keil 同步读取此清单，先配置再运行 `python tools/sync_keil_project.py --preset GIMBAL_TEXT`。不要维护第二份 YAML 源码表。
 
 主机回归统一入口：`tests/host/run_tests.ps1 -Compiler <gcc路径>`，执行契约、移植算法、磁力计、IMU 及遥测回归。只检查协议单位边界可运行 `tests/host/run_contracts.ps1 -Compiler <gcc路径>`；只检查遥测可运行 `python tests/telemetry/run_tests.py --cc <gcc路径>`。遥测覆盖两种板型的九通道值及 40 B 协议字节、非阻塞锁忙保留旧值、独立读取副本和发布失败计数。
 
@@ -109,6 +108,6 @@ CMake 启用示例：`cmake --preset GIMBAL_TEXT -DAPP_RTOS_ENABLE_EXAMPLES=ON`�
 
 本机边界测试不能证明整套旧算法等价、真实 DMA 恢复或实时性。上板须对照急停/断线/全部发射模式、CAN 协议、60 秒漏周期、栈和堆水位。硬件验证结果单独记录，不把编译成功写成已验证控制效果。
 
-## 姿态、导航与可选 UI
+## 姿态与可选 UI
 
-IMU 默认 VQF，也可配置 Mahony/EKF；安装补偿在驱动输出边界完成。磁力计异步 I2C 由 IMU 任务推进，仅提供独立数据和在线诊断。导航板启用 DBUS 与 IMU；重装 ARMORED 麦轮、关节仍为未完成内核，不自动接入整车任务；HERO 已删除，车型与板型边界见 [车型边界](VEHICLE_BOUNDARIES.md)。UI 与裁判 RX 共用 USART6 的不同方向，TX 缓冲独立，超时只终止 TX。云台 VOFA 为九通道 40B 帧。详细配置、协议单位、完成程度和测试入口见 [控制功能对应说明](BAREMETAL_PORT.md)。
+IMU 默认 VQF，也可配置 Mahony/EKF；安装补偿在驱动输出边界完成。磁力计异步 I2C 由 IMU 任务推进，仅提供独立数据和在线诊断。当前仅保留哨兵，板型与后续移植边界见 [车型边界](VEHICLE_BOUNDARIES.md)。UI 与裁判 RX 共用 USART6 的不同方向，TX 缓冲独立，超时只终止 TX。云台 VOFA 为九通道 40B 帧。详细配置、协议单位、完成程度和测试入口见 [控制功能对应说明](BAREMETAL_PORT.md)。

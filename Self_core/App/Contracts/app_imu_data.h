@@ -18,7 +18,7 @@ typedef struct
     lib_vec3f_t acc,       // 安装补偿后的机体系加速度，单位 m/s²。
         gyro;              // 扣除静态和在线零偏后、安装补偿后的机体系角速度，rad/s。
     lib_quatf_t quat;      // 所选 AHRS 的安装补偿后机体系到世界系四元数，无量纲。
-    lib_euler_rad_t euler; // 安装补偿后的欧拉角，rad；哨兵 XYZ、导航 ZYX 模式沿用驱动约定。
+    lib_euler_rad_t euler; // 安装补偿后的欧拉角，rad；哨兵 XYZ 模式沿用驱动约定。
     uint32_t tick,         // 运行样本触发时间戳；初始姿态使用初始化发布时间。
         sequence;          // 运行采样序号，与硬件采样触发对应。
     uint8_t valid,         // 姿态可供控制使用；运行更新时检查 yaw/roll/gyro.z 为有限数。

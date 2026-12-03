@@ -78,9 +78,6 @@ bool app_rtos_imu_prepare(void)
     {
         return false;
     }
-#if CURRENT_ROBOT == ROBOT_NAVIGATION
-    drv_imu_set_euler_mode(&app_rtos_imu_instance, DRV_IMU_EULER_ZYX);
-#endif
     drv_imu_quat_to_euler(&app_rtos_imu_instance);
     app_imu_snapshot_t initial = {0};
     initial.acc = (lib_vec3f_t){app_rtos_imu_instance.acc.x * LIB_STANDARD_GRAVITY_M_S2,

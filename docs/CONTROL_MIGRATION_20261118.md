@@ -1,3 +1,5 @@
+> 历史记录：本文描述当时的迁移状态。2026-12-02 已移除重装、导航实现及构建入口，当前目录与任务边界见 [VEHICLE_BOUNDARIES.md](VEHICLE_BOUNDARIES.md)。
+
 # 控制修复与裸机逻辑移植（2026-11-18）
 
 来源：`D:/STM32project/BNGU_Control_System`。目标：`D:/STM32project/BNGU_Control_System_FreeRTOS`。

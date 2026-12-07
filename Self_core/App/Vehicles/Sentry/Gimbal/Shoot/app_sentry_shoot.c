@@ -11,28 +11,9 @@
 #include "lib_pid.h"
 #include "lib_math.h"
 #include <string.h>
+#include "app_data_age.h"
 
-/* 本机构算法私有类型；线速度 mm/s、欧拉角 deg，电流为协议 raw。 */
-typedef struct
-{
-    app_shoot_command_t command;    // 已裁决发射输入，含就绪和急停状态。
-    legacy_can_feedback_t feedback; // 电机反馈副本，发射使用索引 3/4/5。
-} legacy_shoot_input_t;
-
-typedef struct
-{
-    int16_t current[3];       /**< 左摩擦轮、拨弹轮、右摩擦轮的电流输出。 */
-    float disc_integral;      /**< 拨弹 PID 积分输出 Ki×积分状态，协议 raw，非 A。 */
-    float disc_effort_raw;    /**< 拨弹反馈电流协议原值，非 A。 */
-    float disc_encoder_raw;   /**< 拨弹 13 位编码器原值。 */
-    float disc_nominal;       /**< 拨弹轮标称目标角速度，rad/s。 */
-    float disc_speed;         /**< 拨弹轮实测角速度，rad/s。 */
-    float friction_nominal;   /**< 左摩擦轮标称目标，右轮为相反数，rad/s。 */
-    float friction_l_speed;   /**< 左摩擦轮实测角速度，rad/s。 */
-    float friction_r_speed;   /**< 右摩擦轮实测角速度，rad/s。 */
-    float friction_r_current; /**< 右摩擦轮反馈电流，原协议值。 */
-} legacy_shoot_output_t;
-
+/* 机构状态由唯一控制任务持有；PID 保留已验证的电机／机械尺度。 */
 /* 索引沿用云台 CAN 反馈表：0~2 为云台电机，3/4/5 为左摩擦轮/拨弹轮/右摩擦轮。 */
 
 /* 以下缓存、模式和 PID 都是发射任务私有状态；跨任务结果通过输出快照发布。 */
@@ -163,12 +144,15 @@ void app_sentry_shoot_init(void)
  * @note   ready 未置位或 emergency_stop 有效时清零电流并复位 PID；其他情况按 fire 模式控制。
  * @note   本函数不再直接读取 DBUS，也不发送 CAN；模式已由云台控制任务统一裁决。
  */
-static void legacy_app_sentry_launcher_ctrl_200hz(const legacy_shoot_input_t *input,
-                                           legacy_shoot_output_t *output)
+
+void app_sentry_launcher_ctrl_200hz(const app_shoot_input_t *input, app_shoot_output_t *output)
 {
-    memcpy(s_motor_state.feedback, input->feedback.motor, sizeof(s_motor_state.feedback));
+    sentry_motor_feedback(input->feedback.motor, s_motor_state.feedback, GIMBAL_MOTOR_COUNT);
     s_command_state.data.fire = input->command.fire;
-    if (!input->command.ready || input->command.emergency_stop)
+    if (!input->command.ready || input->command.emergency_stop ||
+        !app_data_fresh(input->command.ready, input->command.tick, input->tick,
+                        APP_INPUT_SHOOT_MAX_AGE_MS) ||
+        !app_motor_feedback_fresh(&input->feedback, 3, 3, input->tick))
     {
         launcher_reset();
     }
@@ -186,29 +170,4 @@ static void legacy_app_sentry_launcher_ctrl_200hz(const legacy_shoot_input_t *in
     output->friction_l_speed = lib_rpm_to_rad_s((float)s_motor_state.feedback[MOTOR_FRIC_L].speed);
     output->friction_r_speed = lib_rpm_to_rad_s((float)s_motor_state.feedback[MOTOR_FRIC_R].speed);
     output->friction_r_current = s_motor_state.feedback[MOTOR_FRIC_R].current;
-}
-
-/* Public SI entry and conversion to the retained control kernel. */
-/** @file app_sentry_shoot_adapter.c
- * @brief SI input policy and legacy scale conversion. Private scratch storage is owned
- *        by the sole control task; this API is single-instance and non-reentrant.
- */
-#include "app_sentry_shoot.h"
-#include "App/Vehicles/Sentry/Config/app_sentry_common.h"
-#include "app_data_age.h"
-
-void app_sentry_launcher_ctrl_200hz(const app_shoot_input_t *input, app_shoot_output_t *output)
-{
-    static legacy_shoot_input_t s_legacy_input;
-    static legacy_shoot_output_t s_legacy_output;
-    s_legacy_input.command = input->command;
-    sentry_control_feedback(&input->feedback, &s_legacy_input.feedback);
-    if (!app_data_fresh(input->command.ready, input->command.tick, input->tick,
-                        APP_INPUT_SHOOT_MAX_AGE_MS) ||
-        !app_motor_feedback_fresh(&input->feedback, 3, 3, input->tick))
-    {
-        s_legacy_input.command.emergency_stop = 1;
-    }
-    legacy_app_sentry_launcher_ctrl_200hz(&s_legacy_input, &s_legacy_output);
-    memcpy(output, &s_legacy_output, sizeof(*output));
 }

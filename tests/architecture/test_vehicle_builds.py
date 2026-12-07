@@ -3,11 +3,19 @@ from pathlib import Path
 import json
 import re
 import sys
+import argparse
 
 root = Path(__file__).resolve().parents[2]
-for preset in sys.argv[1:]:
-    entries = json.loads((root / 'build' / preset / 'compile_commands.json').read_text())
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--build-root', type=Path, default=root / 'build')
+parser.add_argument('presets', nargs='+')
+args = parser.parse_args()
+for preset in args.presets:
+    entries = json.loads((args.build_root / preset / 'compile_commands.json').read_text())
     selected = set()
+    mappings = [entry for entry in entries
+                if Path(entry['file']).name == 'app_sentry_can.c']
+    assert len(mappings) == 1, (preset, 'selected CAN mapping', len(mappings))
     for entry in entries:
         source = Path(entry['file']).as_posix()
         if '/Vehicles/' in source:

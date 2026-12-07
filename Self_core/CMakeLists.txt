@@ -42,9 +42,15 @@ endif()
 
 # 纯类型依赖不把驱动端口的 HAL/Bsp 路径传给 App。
 add_library(self_drv_types INTERFACE)
-file(GLOB driver_header_dirs LIST_DIRECTORIES true "${CMAKE_CURRENT_SOURCE_DIR}/Drv/Drv_*")
-list(FILTER driver_header_dirs EXCLUDE REGEX "\\.h$")
-target_include_directories(self_drv_types INTERFACE ${driver_header_dirs} "${CMAKE_CURRENT_SOURCE_DIR}/Drv" "${CMAKE_CURRENT_SOURCE_DIR}/Lib/Lib_Typedef")
+set(driver_value_modules buzzer dbus imu led mag melody motor power_measure referee vofa)
+foreach(driver IN LISTS driver_value_modules)
+    add_library(self_drv_${driver}_api INTERFACE)
+    target_include_directories(self_drv_${driver}_api INTERFACE
+        "${CMAKE_CURRENT_SOURCE_DIR}/Drv/Drv_${driver}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Lib/Lib_Typedef")
+    target_link_libraries(self_drv_types INTERFACE self_drv_${driver}_api)
+endforeach()
+target_include_directories(self_drv_types INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/Drv")
 add_library(self_app_contracts INTERFACE)
 target_include_directories(self_app_contracts INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/App/Contracts"
@@ -76,3 +82,8 @@ include("${PROJECT_SOURCE_DIR}/cmake/export_self_manifest.cmake")
 
 # Generated Core code calls the composition entry; functional modules never see Assembly.
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/App/Assembly")
+
+# Keep diagnostics local to project-owned sources; vendor targets are untouched.
+foreach(target IN ITEMS self_lib self_bsp self_drv self_os ${app_objects})
+    target_compile_options(${target} PRIVATE $<$<COMPILE_LANGUAGE:C>:-Wall;-Wextra;-Werror>)
+endforeach()

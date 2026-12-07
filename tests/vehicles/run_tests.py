@@ -6,12 +6,11 @@ import tempfile
 
 root = Path(__file__).resolve().parents[2]
 cc = os.environ.get('HOST_CC', 'gcc')
-includes = ['Self_core', 'Self_core/App/Config', 'Self_core/App/Contracts',
+includes = ['Self_core/Drv/Drv_motor','Self_core/Drv/Drv_power_measure','Self_core', 'Self_core/App/Config', 'Self_core/App/Contracts',
             'Self_core/App/Modules/can', 'Self_core/App/Modules/can/internal',
             'Self_core/Lib/Lib_math', 'Self_core/Lib/Lib_Typedef']
-sources = ['tests/vehicles/test_can_vehicle.c', 'Self_core/App/Modules/can/app_vehicle_can.c','Self_core/App/Modules/can/app_core_protocol.c',
-           'Self_core/App/Modules/can/app_chassis_comm.c',
-           'Self_core/App/Modules/can/app_gimbal_comm.c', 'Self_core/Lib/Lib_math/lib_math.c']
+sources = ['Self_core/Drv/Drv_motor/drv_motor.c','Self_core/Drv/Drv_power_measure/drv_power_measure.c','tests/vehicles/test_can_vehicle.c', 'Self_core/App/Vehicles/Sentry/Communication/app_sentry_can.c', 'Self_core/App/Modules/can/app_vehicle_can.c','Self_core/App/Modules/can/app_core_protocol.c',
+           'Self_core/Lib/Lib_math/lib_math.c']
 with tempfile.TemporaryDirectory() as tmp:
     for robot in ('SENTRY',):
         exe = str(Path(tmp) / (robot + '.exe'))

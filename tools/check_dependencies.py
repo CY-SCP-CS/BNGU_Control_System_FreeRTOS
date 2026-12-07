@@ -22,11 +22,11 @@ def owner(path):
     if parts[:2] == ('App', 'Vehicles') and len(parts) > 3 and parts[3] == 'internal':
         return 'vehicle:' + parts[2]
     if parts[:2] == ('App', 'Vehicles'):
-        paths = {'Sentry/Gimbal': 'gimbal', 'Sentry/Gimbal/Shoot': 'shoot', 'Sentry/Chassis': 'chassis'}
+        paths = {'Sentry/Gimbal': 'gimbal', 'Sentry/Gimbal/Shoot': 'shoot', 'Sentry/Chassis': 'chassis', 'Sentry/Communication': 'sentry_can'}
         for prefix in sorted(paths, key=len, reverse=True):
             if '/'.join(parts[2:]).startswith(prefix + '/'):
                 return 'module:' + paths[prefix]
-    if path.name in ('app_can_data.h', 'app_ctrl_data.h', 'app_can_commands.h', 'app_core_protocol.h'):
+    if path.name in ('app_can_data.h', 'app_ctrl_data.h'):
         return 'Contracts'
     if parts[:2] == ('App', 'Modules'):
         return 'module:' + parts[2]

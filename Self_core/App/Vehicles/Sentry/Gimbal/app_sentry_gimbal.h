@@ -6,7 +6,6 @@
 #define APP_SENTRY_GIMBAL_H
 #include "App/Vehicles/Sentry/Contracts/app_gimbal_data.h"
 
-/** @brief 云台算法内部使用的控制命令，角度为 rad，角速度为 rad/s。 */
 
 /**
  * @brief  清零云台内部状态，装载 PID 参数并初始化角速度滤波器。
@@ -25,7 +24,7 @@ void app_sentry_gimbal_init(void);
  * @note   output->shoot.ready 表示首次反馈目标对齐完成；CAN 编码和快照发布由任务层处理。
  */
 void app_sentry_gimbal_ctrl_1khz(const app_gimbal_input_t *input, app_gimbal_output_t *output);
-/* Entry validates sample ages using app_input_config.h. Callers supply kernel tick
+/* Entry validates sample ages using sentry_input_config.h. Callers supply kernel tick
  * timestamps and explicit valid bits; zero timestamps are valid. Single owning task only.
  * Expired required inputs stop/reset this mechanism; see docs/ARCHITECTURE_REFACTOR_20261113.md. */
 #endif

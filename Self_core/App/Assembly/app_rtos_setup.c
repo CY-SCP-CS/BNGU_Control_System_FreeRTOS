@@ -72,15 +72,15 @@ bool app_rtos_create_tasks(void)
     {
         goto failed;
     }
-    /* 业务和预留通信对象仍全部创建；只有教学示例受独立开关控制。 */
-    if (!(app_task_can_init() &&      // 三个 CAN 队列、输出邮箱锁和反馈锁。
-          app_task_dbus_init() &&     // 遥控帧队列和遥控快照锁。
-          app_task_imu_init() &&      // 样本队列和姿态快照锁。
-          app_task_shoot_init() &&    // 已裁决发射命令的快照锁。
-          app_task_referee_init() &&  // 裁判 FIFO 状态和裁判快照锁。
-          app_task_health_init() &&   // 健康状态快照锁。
-          app_task_log_init() &&      // 日志事件队列。
-          app_task_telemetry_init())) // 控制状态和波形共用的快照锁。
+    /* 仅创建本板启用服务的对象；回滚按逆序删除，空句柄安全跳过。 */
+    if (!((!APP_BOARD_HAS_CAN || app_task_can_init()) &&     // 三个 CAN 队列、输出邮箱锁和反馈锁。
+          (!APP_BOARD_HAS_DBUS || app_task_dbus_init()) &&   // 遥控帧队列和遥控快照锁。
+          (!APP_BOARD_HAS_IMU || app_task_imu_init()) &&     // 样本队列和姿态快照锁。
+          (!APP_BOARD_HAS_SHOOT || app_task_shoot_init()) && // 已裁决发射命令的快照锁。
+          (!APP_BOARD_HAS_REFEREE || app_task_referee_init()) && // 裁判 FIFO 状态和裁判快照锁。
+          app_task_health_init() &&                              // 健康状态快照锁。
+          app_task_log_init() &&                                 // 日志事件队列。
+          app_task_telemetry_init()))                            // 控制状态和波形共用的快照锁。
     {
         goto failed;
     }

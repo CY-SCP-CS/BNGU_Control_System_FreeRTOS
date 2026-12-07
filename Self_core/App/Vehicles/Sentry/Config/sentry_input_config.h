@@ -1,4 +1,4 @@
-/** @file app_input_config.h
+/** @file sentry_input_config.h
  * @brief Maximum sample ages at the required 1 kHz kernel tick. Inclusive limits.
  * @note All timestamps are reception/sample times, never refreshed by a reader.
  */

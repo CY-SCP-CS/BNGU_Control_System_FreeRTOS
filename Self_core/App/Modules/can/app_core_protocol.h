@@ -1,22 +1,8 @@
 /** Shared core-bus auxiliary formats. No assumed IMU bus, polling or RFID mapping. */
 #ifndef APP_CORE_PROTOCOL_H
 #define APP_CORE_PROTOCOL_H
-#include "app_can_data.h"
+#include "app_vehicle_can.h"
 #include <stdbool.h>
-
-typedef struct
-{
-    int16_t heat_remaining;
-    uint8_t stage, hurt_type, warning_level, warning_robot, flags, recovery_pct, heat_ratio;
-    uint16_t remaining_s, hp, max_hp, ally_1_hp, ally_3_hp;
-    uint8_t robot_id, valid_mask;
-    uint32_t tick[4];
-} app_core_referee_t;
-
-typedef struct
-{
-    float pitch, yaw, roll;
-} app_core_euler_t;
 
 /**
  * @brief  解码核心总线裁判报文并更新对应状态与时间戳。
@@ -55,4 +41,22 @@ bool app_core_imu_euler_decode(const app_can_frame_t *frame, app_core_euler_t *e
  * @return true 表示成功；false 表示参数、帧格式、分量范围或范数无效，输出不变。
  */
 bool app_core_quaternion_decode(const app_can_frame_t *frame, float quaternion[4]);
+/**
+ * @brief  解码公共核心总线反馈和控制命令，不按车型或板型过滤。
+ * @param  frame    输入 CAN1 帧；可选原生 IMU 响应按配置总线识别。
+ * @param  feedback 输出公共反馈及来源时间；仅更新有效字段。
+ * @param  command  COMMAND 结果时有效的语义控制消息。
+ * @return 反馈类别、COMMAND、INVALID 或 IGNORED。
+ */
+app_vehicle_can_result_t app_core_can_decode(const app_can_frame_t *frame,
+                                             app_can_feedback_t *feedback,
+                                             app_can_ctrl_msg_t *command);
+/**
+ * @brief  编码公共 CAN1 命令及状态，不包含车型设备帧。
+ * @param  message 输入 SI 消息；原生 IMU 读请求允许选择 CAN1 或 CAN2。
+ * @param  frames  输出数组，至少 APP_VEHICLE_CAN_MAX_FRAMES 项。
+ * @return 实际公共协议帧数；非法或设备消息返回 0。
+ */
+unsigned app_core_can_encode(const app_ctrl_can_msg_t *message,
+                             app_can_frame_t frames[APP_VEHICLE_CAN_MAX_FRAMES]);
 #endif

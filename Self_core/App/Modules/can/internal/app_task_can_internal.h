@@ -1,6 +1,6 @@
 /**
  * @file    app_task_can_internal.h
- * @brief   CAN 服务语义接口；六个队列和反馈锁由 CAN 模块私有管理
+ * @brief   CAN 服务语义接口；三个接收／控制指令队列、最新值邮箱及反馈锁由 CAN 模块私有管理
  */
 #ifndef APP_TASK_CAN_INTERNAL_H
 #define APP_TASK_CAN_INTERNAL_H
@@ -59,5 +59,17 @@ bool app_task_can_init(void);
  * @note   仅启动失败回滚使用，必须先终止所有已创建任务。
  */
 void app_task_can_deinit(void);
+
+/* 私有硬件端口协作接口；不暴露 HAL 类型。 */
+/** @brief 接收启动前注册中断路由。 */
+void app_task_can_port_bind(void);
+/** @brief 配置 CAN1/CAN2 过滤器并启动接收，返回是否全部成功。 */
+bool app_task_can_port_start(void);
+/**
+ * @brief 非阻塞提交邮箱；失败由 CAN 服务保留待发帧，成功不表示对端收到。
+ * @param  frame        待发送帧，包含总线、标准 ID、DLC 与数据。
+ * @return true 表示已交给 HAL 发送；false 表示参数、邮箱或 HAL 状态不允许发送。
+ */
+bool app_rtos_can_transmit(const app_can_frame_t *frame);
 
 #endif

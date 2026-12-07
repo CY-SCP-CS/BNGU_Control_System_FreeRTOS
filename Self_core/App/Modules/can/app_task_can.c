@@ -1,10 +1,10 @@
-#include "app_can_output_policy.h"
 /**
  * @file    app_task_can.c
  * @brief   CAN 独占接收、解码、编码、待发槽与反馈快照
  * @note    入口名、周期、业务算法及原通信对象名保持；通信对象句柄仅所属模块可访问。
  */
 #include "app_vehicle_can.h"
+#include "app_core_protocol.h"
 #include "app_rtos.h"
 #include "app_task_can_internal.h"
 #include "app_tasks.h"
@@ -12,9 +12,39 @@
 #include "app_rtos_config.h"
 #include "app_vehicle_config.h"
 #include "app_rtos_time.h"
-#include "app_task_can_port.h"
 #include "app_task_monitor.h"
 #include <string.h>
+
+#define APP_CAN_OUTPUT_MAX_AGE_MS 20U
+
+/**
+ * @brief  根据输出年龄执行发送前的失效保护。
+ * @param  f            输入及输出帧，须非 NULL；过期电流和 0x111 命令的数据清零。
+ * @param  now          当前内核 tick，1 tick = 1 ms。
+ * @return true 表示可以发送；false 表示过期且没有对应安全替代帧。
+ */
+static bool app_can_frame_prepare(app_can_frame_t *f, uint32_t now)
+{
+    uint32_t limit = (f->bus == 1 && f->std_id == 0x111) ? 100U : APP_CAN_OUTPUT_MAX_AGE_MS;
+    if ((uint32_t)(now - f->tick) <= limit)
+    {
+        return true;
+    }
+    if (f->bus == 2 && (f->std_id == 0x200 || f->std_id == 0x1ff || f->std_id == 0x1fe))
+    {
+        memset(f->data, 0, 8);
+    }
+    else if (f->bus == 1 && f->std_id == 0x111)
+    {
+        memset(f->data, 0, 8);
+        /* Explicit local timeout action: command zero velocity, no wire stop sentinel. */
+    }
+    else
+    {
+        return false;
+    }
+    return true;
+}
 
 static osMessageQueueId_t can1_rx_queue;
 static osMessageQueueId_t can2_rx_queue;
@@ -63,15 +93,17 @@ void app_rtos_can_event_isr(app_rtos_can_event_t event)
     app_rtos_notify_task(TASK_CAN, APP_RTOS_TF_DATA_READY);
 }
 
-void app_rtos_ctrl_send(const app_ctrl_can_msg_t *message)
+static bool can_latest_submit(const app_ctrl_can_msg_t *message)
 {
     if (!message || (unsigned)message->type >= APP_CAN_OUTPUT_COUNT)
     {
-        return;
+        app_rtos_count(COUNT_CTRL_CAN_DROP);
+        return false;
     }
-    if (osMutexAcquire(ctrl_output_mutex, osWaitForever) != osOK)
+    if (!ctrl_output_mutex || osMutexAcquire(ctrl_output_mutex, 0) != osOK)
     {
-        return;
+        app_rtos_count(COUNT_CTRL_CAN_DROP);
+        return false;
     }
     unsigned i = message->type;
     s_latest[i].message = *message;
@@ -80,6 +112,12 @@ void app_rtos_ctrl_send(const app_ctrl_can_msg_t *message)
     s_latest[i].expired = 0;
     osMutexRelease(ctrl_output_mutex);
     app_rtos_notify_task(TASK_CAN, APP_RTOS_TF_DATA_READY);
+    return true;
+}
+
+void app_rtos_ctrl_send(const app_ctrl_can_msg_t *message)
+{
+    (void)can_latest_submit(message);
 }
 
 bool app_rtos_can_ctrl_receive(app_can_ctrl_msg_t *message)
@@ -169,16 +207,11 @@ bool app_rtos_core_can_submit(const app_can_frame_t *f)
     }
     m.source = m.type == APP_CAN_IMU_REQUEST ? TASK_IMU : TASK_REF;
     m.sequence = f->sequence;
-    m.source = m.type == APP_CAN_IMU_REQUEST ? TASK_IMU : TASK_REF;
-    m.sequence = f->sequence;
-    m.source = m.type == APP_CAN_IMU_REQUEST ? TASK_IMU : TASK_REF;
-    m.sequence = f->sequence;
     m.value.core.id = f->std_id;
     m.value.core.bus = f->bus;
     m.value.core.dlc = f->dlc;
     memcpy(m.value.core.data, f->data, f->dlc);
-    app_rtos_ctrl_send(&m);
-    return true;
+    return can_latest_submit(&m);
 }
 
 static app_can_feedback_t s_can_feedback; // CAN 任务私有反馈工作副本，各电机拥有独立更新时间

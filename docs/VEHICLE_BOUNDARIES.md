@@ -42,9 +42,23 @@ internal/ 是编译可见性边界；无需按每个私有职责继续拆头，�
 ## 控制数据与单位归属
 
 通用单位转换与数值量化归 Lib/Lib_math，电机数据和限幅、功率计数据归 Drv；Lib 不包含 App 或设备类型。
-底盘、云台、发射独用的旧尺度类型留在各自算法 .c。三者共用的反馈装配和兼容速度类型归 Vehicles/Sentry/internal/sentry_control_internal.h，不作为公共服务。
-反馈装配只负责字段映射，调用 Lib 的换算函数并复用 Drv 数据类型。旧算法 PID 参数、协议电流 raw 单位和时效门控保留。
+底盘、云台、发射独用的旧尺度类型留在各自算法 .c。三者共用的最小电机／功率尺度转换及底盘整数命令归 Vehicles/Sentry/internal/sentry_control_internal.h，不再保存第二套完整输入／输出模型。
+反馈转换只处理机构所用电机数组或功率值，调用 Lib 换算并复用 Drv 类型。旧算法 PID 参数、协议电流 raw 单位和时效门控保留。
 原 Modules/control_support 已移除；不再维护电机参数副本或跨模块私有头白名单。同一车型可共享车型根 internal，跨车型访问仍由依赖检查拒绝。
+
+## CAN 文件组织
+
+公共目录只保留三组实现：app_core_protocol.c/.h（完整公共 CAN1 编解码）、app_vehicle_can.c/.h（总线分发及车型 CAN2 接口）、app_task_can.c/.h 与 app_task_can_port.c（服务及硬件适配）。
+帧、命令、协议状态与输出消息统一放在 app_can_data.h。任务入口、生命周期及硬件端口协作接口统一在 internal/app_task_can_internal.h；该头不引入 HAL。
+底盘、云台命令解码器为 app_core_protocol.c 内的 static 小函数；输出过期处理为 app_task_can.c 内的 static 函数。不保留转发头或只供一个实现文件使用的接口文件。
+
+## CAN 与反馈契约
+
+公共 Modules/can 的 app_core_protocol.c 实现 CAN1 控制、状态、裁判及姿态报文编解码，不包含车型、板型或设备角色；它可以在不链接任何车型实现时独立使用。app_vehicle_can.c 仅负责总线分发和按板级能力选择接收／发送类别。
+哨兵 Communication/app_sentry_can.c 只实现 app_vehicle_can2_decode/encode：CAN2 设备 ID、机构槽位、电流帧组合。DJI 与功率计解析、电流字节构帧复用 Drv；不包含 CAN1 ID、公共核心协议分发或定点编解码。
+公共原生 IMU 读请求／响应仍按配置支持 CAN1 或 CAN2，该通用设备格式不归哨兵。
+app_can_data.h 仍集中帧、消息及核心协议状态值类型；app_feedback_data.h 使用中性容量 APP_MOTOR_FEEDBACK_CAPACITY，不包含车型角色或协议函数声明。车型私有头对所需槽位数做编译期检查。
+服务按本板能力创建通信对象；禁用服务不分配队列或锁，失败回滚仍允许空句柄。新增驱动依赖由对应 *_api 目标显式声明，不再默认向全部 runtime 暴露驱动目录。
 
 ## 公共能力与装配
 

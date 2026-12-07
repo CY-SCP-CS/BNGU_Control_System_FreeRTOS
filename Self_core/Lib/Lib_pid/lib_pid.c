@@ -398,7 +398,7 @@ float lib_pid_fuzzy_calc(lib_pid_fuzzy_t *fpid, float target, float measure, flo
     {
         e_idx = 0;
     }
-    if (e_idx >= LIB_PID_FUZZY_LEVELS)
+    if (e_idx >= (int)LIB_PID_FUZZY_LEVELS)
     {
         e_idx = LIB_PID_FUZZY_LEVELS - 1;
     }
@@ -406,7 +406,7 @@ float lib_pid_fuzzy_calc(lib_pid_fuzzy_t *fpid, float target, float measure, flo
     {
         ec_idx = 0;
     }
-    if (ec_idx >= LIB_PID_FUZZY_LEVELS)
+    if (ec_idx >= (int)LIB_PID_FUZZY_LEVELS)
     {
         ec_idx = LIB_PID_FUZZY_LEVELS - 1;
     }

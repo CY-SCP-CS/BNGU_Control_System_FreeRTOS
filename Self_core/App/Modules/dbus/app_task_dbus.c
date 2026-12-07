@@ -65,10 +65,12 @@ bool app_rtos_dbus_read(app_dbus_snapshot_t *v)
  * @note   等待取得锁后只复制；参数/句柄无效或获取失败时忽略本次更新。
  * @return 无返回值；参数/句柄无效或取锁失败时保留旧快照。
  */
+#if APP_BOARD_HAS_DBUS
 static void app_rtos_dbus_write(const app_dbus_snapshot_t *v)
 {
     app_rtos_snapshot_write(dbus_to_gim_mutex, &s_dbus, v, sizeof(*v));
 }
+#endif
 
 /**
  * @brief  遥控接收与解包任务入口

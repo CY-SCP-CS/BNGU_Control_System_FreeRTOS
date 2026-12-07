@@ -25,6 +25,20 @@ class DependencyTests(unittest.TestCase):
         path.write_text(body, encoding='utf-8')
         return path
 
+    def test_feedback_contract_is_neutral(self):
+        feedback = (ROOT / 'Self_core/App/Contracts/app_feedback_data.h').read_text(encoding='utf-8')
+        self.assertNotIn('Vehicles/', feedback)
+        self.assertNotIn('app_core_protocol.h', feedback)
+        self.assertNotIn('GIMBAL_MOTOR_COUNT', feedback)
+
+    def test_can_bus_ownership(self):
+        core = (ROOT / 'Self_core/App/Modules/can/app_core_protocol.c').read_text(encoding='utf-8')
+        sentry = (ROOT / 'Self_core/App/Vehicles/Sentry/Communication/app_sentry_can.c').read_text(encoding='utf-8')
+        for marker in ('SENTRY_', 'APP_BOARD_HAS_', 'CURRENT_BOARD', 'drv_motor'):
+            self.assertNotIn(marker, core)
+        for marker in ('app_core_', 'app_chassis_comm', 'app_gimbal_comm', 'lib_wire_', 'set_effort_raw'):
+            self.assertNotIn(marker, sentry)
+
     def test_valid_contract(self):
         self.put('App/Contracts/value.h', '#include <stdint.h>')
         self.put('App/Modules/a/a.c', '#include "value.h"')

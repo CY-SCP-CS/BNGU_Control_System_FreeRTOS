@@ -8,7 +8,7 @@
 #include "app_vehicle_config.h"
 #include "app_rtos.h"
 #include "app_rtos_time.h"
-#include "app_task_can_port.h"
+#include "app_task_can_internal.h"
 #include "app_task_log_internal.h"
 #include "app_task_imu_internal.h"
 
@@ -22,10 +22,10 @@
 #include "bsp_tim.h"
 #include "drv_led.h"
 #include "drv_buzzer.h"
-static void app_devices_stop(void);
-#include "app_vehicle_config.h"
 #include "app_task_dbus_internal.h"
 #include "app_task_referee_internal.h"
+
+static void app_devices_stop(void);
 
 /* 装配层只管理设备生命周期；本板外设映射由 drv_*_port_init_board() 绑定，移植时调整对应端口实现。 */
 static bool app_devices_start(void)

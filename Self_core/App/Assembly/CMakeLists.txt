@@ -1,7 +1,7 @@
 app_module(assembly port app_rtos_board.c app_task_init.c app_rtos_setup.c)
 
 
-target_link_libraries(app_assembly_port PRIVATE app_can_api app_chassis_api app_dbus_api app_gimbal_api app_health_api app_imu_api app_log_api app_referee_api self_app_tasks_api app_shoot_api app_telemetry_api self_app_tasks_api)
+target_link_libraries(app_assembly_port PRIVATE app_can_api app_chassis_api app_dbus_api app_gimbal_api app_health_api app_imu_api app_log_api app_referee_api self_app_tasks_api app_shoot_api app_telemetry_api)
 target_include_directories(app_assembly_port PRIVATE "${PROJECT_SOURCE_DIR}/Self_core/App/Modules/can/internal")
 target_include_directories(app_assembly_port PRIVATE "${PROJECT_SOURCE_DIR}/Self_core/App/Vehicles/Sentry/Chassis/internal")
 target_include_directories(app_assembly_port PRIVATE "${PROJECT_SOURCE_DIR}/Self_core/App/Modules/dbus/internal")

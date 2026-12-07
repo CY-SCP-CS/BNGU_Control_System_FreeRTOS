@@ -5,6 +5,7 @@
  */
 #include "app_rtos.h"
 #include "app_task_can.h"
+#include "app_core_protocol.h"
 #include "App/Modules/can/app_core_protocol.h"
 #include "app_task_referee_internal.h"
 #include "app_tasks.h"
@@ -43,10 +44,12 @@ bool app_rtos_ref_read(app_ref_snapshot_t *v)
  * @note   等待取得锁后只复制；参数/句柄无效或获取失败时忽略本次更新。
  * @return 无返回值；参数/句柄无效或取锁失败时保留旧快照。
  */
+#if APP_BOARD_HAS_REFEREE
 static void app_rtos_ref_write(const app_ref_snapshot_t *v)
 {
     app_rtos_snapshot_write(ref_to_chas_mutex, &s_ref, v, sizeof(*v));
 }
+#endif
 
 /**
  * @brief  裁判 ISR 到任务的私有字节 FIFO 状态。
@@ -118,6 +121,7 @@ void app_rtos_ref_error_isr(void)
  * @note   仅 comm_ref_Task 作为单消费者调用；短临界区处理复位，字节复制不持有互斥量。
  * @note   复位后可能已收到新字节，调用者应先处理 reset 再解析返回的字节。
  */
+#if APP_BOARD_HAS_REFEREE
 static uint16_t app_rtos_ref_pop(uint8_t *bytes, uint16_t cap, uint8_t *reset)
 {
     uint32_t key = app_rtos_irq_lock();
@@ -143,6 +147,7 @@ static uint16_t app_rtos_ref_pop(uint8_t *bytes, uint16_t cap, uint8_t *reset)
     s_ref_fifo.s_read += n;
     return (uint16_t)n;
 }
+#endif
 
 /**
  * @brief  裁判系统组帧与解包任务入口。
@@ -151,6 +156,7 @@ static uint16_t app_rtos_ref_pop(uint8_t *bytes, uint16_t cap, uint8_t *reset)
  * @note   解析函数返回本次更新掩码和计数，逐段维护字段时间，批末最多发布一份完整快照。
  * @note   接收恢复、心跳及最长 50 ticks 的事件等待保持原职责，不增加裁判限功率或限热量策略。
  */
+#if APP_BOARD_HAS_REFEREE
 static void referee_core_forward(const drv_referee_global_t *data,
                                  const app_ref_snapshot_t *snapshot, uint32_t now)
 {
@@ -210,6 +216,7 @@ static void referee_core_forward(const drv_referee_global_t *data,
         }
     }
 }
+#endif
 
 void Start_comm_ref_Task(void *argument)
 {

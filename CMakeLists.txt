@@ -52,11 +52,19 @@ add_subdirectory(Self_core)
 list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
 target_link_libraries(${CMAKE_PROJECT_NAME} stm32cubemx)
 
-find_package(Python3 COMPONENTS Interpreter QUIET)
+option(APP_CHECK_DEPENDENCIES "Audit project boundaries before building firmware" ON)
+if(APP_CHECK_DEPENDENCIES)
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
+else()
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+endif()
 if(Python3_Interpreter_FOUND)
     add_custom_target(check_dependencies
         COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/check_dependencies.py"
             --compile-commands "${CMAKE_BINARY_DIR}/compile_commands.json"
             --output "${CMAKE_BINARY_DIR}/dependency_audit.json"
         VERBATIM)
+    if(APP_CHECK_DEPENDENCIES)
+        add_dependencies(${CMAKE_PROJECT_NAME} check_dependencies)
+    endif()
 endif()

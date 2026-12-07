@@ -264,8 +264,8 @@ uint8_t drv_motor_dm_PVT_frame_config(uint8_t *frame, const drv_motor_dm_config_
 uint8_t drv_motor_dm_read_reg_frame_config(uint8_t *frame, uint16_t cmd_id,
                                            const drv_motor_dm_reg_t reg)
 {
-    uint8_t valid = (reg >= DRV_MOTOR_DM_REG_UV_VALUE && reg <= DRV_MOTOR_DM_REG_BOOT_VER) ||
-                    reg == DRV_MOTOR_DM_REG_DIR || reg == DRV_MOTOR_DM_REG_M_OFF ||
+    uint8_t valid = ((uint32_t)reg <= DRV_MOTOR_DM_REG_BOOT_VER) || reg == DRV_MOTOR_DM_REG_DIR ||
+                    reg == DRV_MOTOR_DM_REG_M_OFF ||
                     (reg >= DRV_MOTOR_DM_REG_IMAX && reg <= DRV_MOTOR_DM_REG_I_W_OFF) ||
                     reg == DRV_MOTOR_DM_REG_P_M || reg == DRV_MOTOR_DM_REG_XOUT;
 
@@ -438,7 +438,7 @@ uint8_t drv_motor_dm_write_reg_frame_config(uint8_t *frame, uint16_t cmd_id,
                                             const drv_motor_dm_reg_t reg,
                                             drv_motor_dm_w_reg_value_t value)
 {
-    uint8_t valid = (reg >= DRV_MOTOR_DM_REG_UV_VALUE && reg <= DRV_MOTOR_DM_REG_CTRL_MODE) ||
+    uint8_t valid = ((uint32_t)reg <= DRV_MOTOR_DM_REG_CTRL_MODE) ||
                     (reg >= DRV_MOTOR_DM_REG_PMAX && reg <= DRV_MOTOR_DM_REG_CAN_BR);
 
     if (!valid || !frame || cmd_id > 0x7FFU)

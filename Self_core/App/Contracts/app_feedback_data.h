@@ -5,8 +5,10 @@
 #ifndef APP_FEEDBACK_DATA_H
 #define APP_FEEDBACK_DATA_H
 #include <stdint.h>
-#include "App/Modules/can/app_core_protocol.h"
-#include "App/Vehicles/Sentry/Contracts/app_motor_role.h"
+#include "App/Modules/can/app_can_data.h"
+
+/* Neutral feedback capacity; roles and actual counts belong to the vehicle. */
+#define APP_MOTOR_FEEDBACK_CAPACITY 6U
 
 /** @brief 已验证的电机物理反馈；CAN 任务写，互斥快照读，机构方向由算法解释。 */
 typedef struct
@@ -22,7 +24,7 @@ typedef struct
 {
     float voltage_v; /**< V，原有效范围 [5,60]。 */
     float current_a; /**< A，原 0.01A/LSB。 */
-    float power_w;   /**< W，沿用协议 float32。 */
+    float power_w;   /**< W，由设备电压和电流计算。 */
 } app_power_feedback_t;
 
 /**
@@ -33,9 +35,10 @@ typedef struct
  */
 typedef struct
 {
-    app_motor_feedback_t motor[GIMBAL_MOTOR_COUNT]; // 最大反馈槽数；槽位含义见 app_motor_role.h。
-    uint32_t motor_tick[GIMBAL_MOTOR_COUNT];        // 各电机最近有效反馈的接收时间戳。
-    uint8_t motor_valid[GIMBAL_MOTOR_COUNT];        // 各电机是否已收到有效反馈。
+    app_motor_feedback_t
+        motor[APP_MOTOR_FEEDBACK_CAPACITY];           // 最大反馈槽数；槽位含义见 app_motor_role.h。
+    uint32_t motor_tick[APP_MOTOR_FEEDBACK_CAPACITY]; // 各电机最近有效反馈的接收时间戳。
+    uint8_t motor_valid[APP_MOTOR_FEEDBACK_CAPACITY]; // 各电机是否已收到有效反馈。
     app_power_feedback_t power; // 底盘 CAN2 0x212 功率计反馈，含协议电压/电流及 W 功率。
     uint32_t power_tick,        // 最近有效功率计反馈的接收时间戳。
         omega_tick;             // 云台收到的最近有效 CAN1 0x112 时间戳。

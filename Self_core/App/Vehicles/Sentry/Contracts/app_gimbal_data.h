@@ -4,18 +4,17 @@
  */
 #ifndef APP_GIMBAL_DATA_H
 #define APP_GIMBAL_DATA_H
-#include "App/Modules/can/app_can_commands.h"
+#include "App/Modules/can/app_can_data.h"
 #include <stdint.h>
 #include "app_dbus_data.h"
 #include "app_imu_data.h"
 #include "app_feedback_data.h"
 #include "App/Vehicles/Sentry/Contracts/app_shoot_data.h"
-#include "App/Modules/can/app_can_commands.h"
 
 /**
  * @brief  云台单次控制计算使用的完整输入
  * @note   任务先取得各输入副本，再调用算法；updated_mask 每周期重新汇总。
- *          增量指令只在本周期对应更新位有效时应用一次。
+ *          姿态模式更新位在本周期生效；有效角速度目标按控制步长持续积分。
  */
 typedef struct
 {

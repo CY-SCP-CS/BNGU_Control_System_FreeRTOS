@@ -2,7 +2,6 @@
  * @file    app_task_can_port.c
  * @brief   CAN 服务到 STM32 CAN1/CAN2 的硬件接入
  */
-#include "app_task_can_port.h"
 #include "app_task_can_internal.h"
 #include "app_vehicle_config.h"
 #include "cmsis_os2.h"

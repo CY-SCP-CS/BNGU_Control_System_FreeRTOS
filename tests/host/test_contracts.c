@@ -8,7 +8,7 @@
 #include "lib_physical.h"
 #include "sentry_control_internal.h"
 #include "app_vehicle_can.h"
-#include "app_chassis_comm.h"
+#include "app_core_protocol.h"
 #include "drv_referee.h"
 int main(void)
 {
@@ -24,25 +24,31 @@ int main(void)
     assert(lib_rad_s_to_rpm_i16(NAN) == 0);
     assert(lib_rad_s_to_rpm_i16(1e6f) == 32767);
     assert(lib_rad_s_to_rpm_i16(-1e6f) == -32768);
+    assert(lib_round_u16(NAN) == 0 && lib_round_u16(INFINITY) == 0);
+    assert(lib_round_u16(-1) == 0 && lib_round_u16(1e6f) == 65535);
+    assert(lib_round_u16(1.5f) == 2);
+    assert(lib_rad_to_enc13_round(NAN) == 0);
+    assert(lib_to_centi_u16(-1) == 0 && lib_to_centi_u16(1e6f) == 65535);
     assert(lib_to_centi_u16(12.34f) == 1234);
     assert(lib_to_centi_u16(655.35f) == 65535);
     assert(fabsf(lib_m_s2_to_g(LIB_STANDARD_GRAVITY_M_S2) - 1.0f) < 1e-6f);
     app_can_feedback_t feedback = {0};
-    legacy_can_feedback_t old = {0};
+    drv_motor_data_t old[APP_MOTOR_FEEDBACK_CAPACITY] = {0};
     for (int raw = 0; raw < 8192; raw++)
     {
         feedback.motor[0].angle_rad = raw * LIB_RAD_PER_ENC13;
-        sentry_control_feedback(&feedback, &old);
-        assert(old.motor[0].angle == raw);
+        sentry_motor_feedback(feedback.motor, old, APP_MOTOR_FEEDBACK_CAPACITY);
+        assert(old[0].angle == raw);
     }
     for (int raw = -32768; raw <= 32767; raw++)
     {
         int16_t wire[4] = {(int16_t)raw, (int16_t)-raw, 123, 10000};
-        app_chassis_comm_rx_t rx = {0};
-        uint8_t mask = 0;
-        assert(app_chassis_comm_decode(0x111, (uint8_t *)wire, 8, &rx, &mask));
+        app_can_frame_t input_frame = {.bus = 1, .std_id = 0x111, .dlc = 8};
+        memcpy(input_frame.data, wire, sizeof(wire));
+        app_can_ctrl_msg_t received;
+        assert(app_core_can_decode(&input_frame, &feedback, &received) == APP_VEHICLE_CAN_COMMAND);
         app_ctrl_can_msg_t message = {.type = APP_CAN_CHASSIS_CMD};
-        message.value.chassis = rx.speed;
+        message.value.chassis = received.value.speed;
         app_can_frame_t frames[APP_VEHICLE_CAN_MAX_FRAMES];
         assert(app_vehicle_can_encode(&message, frames) == 1);
         assert(memcmp(frames[0].data, wire, 8) == 0);

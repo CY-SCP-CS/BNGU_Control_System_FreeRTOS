@@ -21,7 +21,7 @@ void app_sentry_shoot_init(void);
  * @note   本函数不再直接读取 DBUS，也不发送 CAN；模式已由云台控制任务统一裁决。
  */
 void app_sentry_launcher_ctrl_200hz(const app_shoot_input_t *, app_shoot_output_t *);
-/* Entry validates sample ages using app_input_config.h. Callers supply kernel tick
+/* Entry validates sample ages using sentry_input_config.h. Callers supply kernel tick
  * timestamps and explicit valid bits; zero timestamps are valid. Single owning task only.
  * Expired required inputs stop/reset this mechanism; see docs/ARCHITECTURE_REFACTOR_20261113.md. */
 #endif

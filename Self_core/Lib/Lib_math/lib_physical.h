@@ -79,13 +79,31 @@ static inline int16_t lib_quantize_i16(float value, float per_lsb)
 }
 
 /**
+ * @brief  将编码数值舍入并饱和到无符号 16 位整数。
+ * @param  value 待编码数值；负数和非有限值返回 0。
+ * @return [0,65535] 中最近的整数，半值远离零；上溢时饱和。
+ */
+static inline uint16_t lib_round_u16(float value)
+{
+    if (!isfinite(value) || value <= 0)
+    {
+        return 0;
+    }
+    if (value >= 65535)
+    {
+        return 65535;
+    }
+    return (uint16_t)lroundf(value);
+}
+
+/**
  * @brief  将弧度换算为四舍五入的 13 位编码器计数。
- * @param  value 输入角度，单位 rad；调用者保证结果可由 uint16_t 表示。
- * @return 编码器计数，不执行单圈归一化或机械零位补偿。
+ * @param  value 输入角度，单位 rad；负数或非有限值返回 0。
+ * @return 编码器计数，上溢饱和到 65535；不执行单圈归一化或机械零位补偿。
  */
 static inline uint16_t lib_rad_to_enc13_round(float value)
 {
-    return (uint16_t)lroundf(value / LIB_RAD_PER_ENC13);
+    return lib_round_u16(value / LIB_RAD_PER_ENC13);
 }
 
 /**
@@ -100,12 +118,12 @@ static inline int16_t lib_rad_s_to_rpm_i16(float value)
 
 /**
  * @brief  将物理量换算为百分之一单位的无符号整数。
- * @param  value 原单位数值；须非负、有限且舍入后可由 uint16_t 表示。
- * @return value 乘 100 后四舍五入的整数；调用者负责范围检查。
+ * @param  value 原单位数值；负数或非有限值返回 0。
+ * @return value 乘 100 后四舍五入的整数；上溢饱和到 65535。
  */
 static inline uint16_t lib_to_centi_u16(float value)
 {
-    return (uint16_t)lroundf(value * 100.0f);
+    return lib_round_u16(value * 100.0f);
 }
 
 /**

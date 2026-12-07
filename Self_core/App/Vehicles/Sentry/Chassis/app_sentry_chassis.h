@@ -22,7 +22,7 @@ void app_sentry_chassis_init(void);
  * @note   feedback_due 每 5 次计算置位一次，任务据此提交 200 Hz 板间反馈；实际发送由 CAN 任务完成。
  */
 void app_sentry_chassis_ctrl(const app_chassis_input_t *, app_chassis_output_t *);
-/* Entry validates sample ages using app_input_config.h. Callers supply kernel tick
+/* Entry validates sample ages using sentry_input_config.h. Callers supply kernel tick
  * timestamps and explicit valid bits; zero timestamps are valid. Single owning task only.
  * Expired required inputs stop/reset this mechanism; see docs/ARCHITECTURE_REFACTOR_20261113.md. */
 #endif

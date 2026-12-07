@@ -208,7 +208,7 @@ static void test_freshness(void)
     app_sentry_launcher_ctrl_200hz(&s, &so);
     assert(so.current[0] == 0 && so.current[1] == 0 && so.current[2] == 0);
     app_chassis_input_t c = {0};
-    c.can.speed.power_pct=1;
+    c.can.speed.power_pct = 1;
     app_chassis_output_t co;
     c.tick = 200;
     c.command_tick = 100;
@@ -229,10 +229,8 @@ static void test_freshness(void)
     c.feedback.power_valid = 0;
     app_sentry_chassis_ctrl(&c, &co);
     near(co.target.vx_speed, 0, 0);
-
 }
 
-#include "app_can_output_policy.h"
 static void gimbal_refresh(app_gimbal_input_t *in, uint32_t tick)
 {
     in->tick = in->imu.tick = in->dbus.tick = tick;
@@ -321,7 +319,7 @@ static void test_migrated_control(void)
     app_sentry_gimbal_ctrl_1khz(&g, &o);
     assert(!o.shoot.ready);
     app_chassis_input_t c = {0};
-    c.can.speed.power_pct=1;
+    c.can.speed.power_pct = 1;
     app_chassis_output_t co;
     c.tick = c.command_tick = 100;
     c.command_valid = 1;
@@ -338,15 +336,7 @@ static void test_migrated_control(void)
     c.command_valid = 1;
     app_sentry_chassis_ctrl(&c, &co);
     near(co.target.vx_speed, .003f, 1e-6f);
-    app_can_frame_t f = {.bus = 2, .std_id = 0x1fe, .tick = 100};
-    memset(f.data, 255, 8);
-    assert(app_can_frame_prepare(&f, 120) && f.data[0] == 255);
-    assert(app_can_frame_prepare(&f, 121) && f.data[0] == 0);
-    f.bus = 1;
-    f.std_id = 0x111;
-    assert(app_can_frame_prepare(&f, 201) && f.data[1] == 0);
-    f.std_id = 0x124;
-    assert(!app_can_frame_prepare(&f, 121));
+
     /* Exact 2027 referee payload sizes, interaction validation and context isolation. */
     drv_referee_context_t ctx;
     drv_referee_init(&ctx);
@@ -408,17 +398,29 @@ static void test_velocity_hold(void)
     app_sentry_gimbal_ctrl_1khz(&g, &out);
     near(out.yaw_target, previous, .00001f);
 }
-static void test_protocol_power_and_minimum_velocity(void) {
-    app_chassis_input_t in={0};app_chassis_output_t out={0};
-    app_sentry_chassis_init();in.tick=in.command_tick=100;in.command_valid=1;
-    recent(&in.feedback,100);in.feedback.power.power_w=20;
-    in.can.speed=(app_chassis_speed_cmd_t){.vx=-32.768f,.power_pct=1};
-    app_sentry_chassis_ctrl(&in,&out);assert(out.target.vx_speed<0);
-    in.can.speed.power_pct=0;app_sentry_chassis_ctrl(&in,&out);
-    assert(out.target.vx_speed==0);
-    for(unsigned i=0;i<4;i++)assert(out.current[i]==0);
-    in.can.speed.power_pct=.5f;in.can.speed.vx=.1f;
-    app_sentry_chassis_ctrl(&in,&out);near(out.state.tar_power,50,.0001f);
+static void test_protocol_power_and_minimum_velocity(void)
+{
+    app_chassis_input_t in = {0};
+    app_chassis_output_t out = {0};
+    app_sentry_chassis_init();
+    in.tick = in.command_tick = 100;
+    in.command_valid = 1;
+    recent(&in.feedback, 100);
+    in.feedback.power.power_w = 20;
+    in.can.speed = (app_chassis_speed_cmd_t){.vx = -32.768f, .power_pct = 1};
+    app_sentry_chassis_ctrl(&in, &out);
+    assert(out.target.vx_speed < 0);
+    in.can.speed.power_pct = 0;
+    app_sentry_chassis_ctrl(&in, &out);
+    assert(out.target.vx_speed == 0);
+    for (unsigned i = 0; i < 4; i++)
+    {
+        assert(out.current[i] == 0);
+    }
+    in.can.speed.power_pct = .5f;
+    in.can.speed.vx = .1f;
+    app_sentry_chassis_ctrl(&in, &out);
+    near(out.state.tar_power, 50, .0001f);
 }
 int main(void)
 {

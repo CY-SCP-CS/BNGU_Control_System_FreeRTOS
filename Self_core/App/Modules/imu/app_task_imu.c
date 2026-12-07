@@ -58,10 +58,12 @@ bool app_rtos_imu_read(app_imu_snapshot_t *v)
  * @note   等待取得锁后只复制；参数/句柄无效或获取失败时忽略本次更新。
  * @return 无返回值；参数/句柄无效或取锁失败时保留旧快照。
  */
+#if APP_BOARD_HAS_IMU
 static void app_rtos_imu_write(const app_imu_snapshot_t *v)
 {
     app_rtos_snapshot_write(imu_to_gim_mutex, &s_imu, v, sizeof(*v));
 }
+#endif
 
 /** @brief 只有初始化任务调用；SYS_READY 之前完成配置和对齐，尚未有运行采样。 */
 bool app_rtos_imu_prepare(void)

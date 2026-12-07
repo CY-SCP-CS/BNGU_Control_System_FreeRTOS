@@ -9,7 +9,3 @@ endif()
 if(TARGET app_shoot_control_runtime)
  target_include_directories(app_shoot_control_runtime PRIVATE "${PROJECT_SOURCE_DIR}/Self_core/App/Modules/shoot/internal")
 endif()
-
-if(TARGET app_shoot_algorithm)
-    target_link_libraries(app_shoot_algorithm PRIVATE self_drv_types)
-endif()

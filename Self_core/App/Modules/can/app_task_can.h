@@ -8,8 +8,8 @@
 /**
  * @brief  非阻塞提交当前控制结果并唤醒 CAN 任务。
  * @param[in] message 非 NULL 结果，立即复制；不保留地址，字段单位见业务契约。
- * @return 无返回值；无效参数或队列满时累计 COUNT_CTRL_CAN_DROP。
- * @note   控制任务调用；周期状态由下一周期重新提交，单次事件不可据此假设已交付。
+ * @return 无返回值；参数无效、对象不可用或锁忙时累计 COUNT_CTRL_CAN_DROP。
+ * @note   控制任务调用；周期状态由下一周期重新提交，单次事件不可据此假设已交付；同类待发结果由最新值覆盖。
  */
 void app_rtos_ctrl_send(const app_ctrl_can_msg_t *message);
 /**
@@ -29,18 +29,14 @@ bool app_rtos_feedback_read(app_can_feedback_t *value);
 
 /* Service-owned resource capacities and per-cycle budgets. */
 #define APP_RTOS_CAN_RX_QUEUE_DEPTH 32U
-#define APP_RTOS_CAN_TX_QUEUE_DEPTH 16U
 #define APP_RTOS_CTRL_QUEUE_DEPTH 16U
-#define APP_RTOS_CAN_DATA_SIZE 8U
 #define APP_RTOS_CAN_RX_BUDGET 8U
-#define APP_RTOS_CAN_CTRL_BUDGET 8U
 #define APP_RTOS_CAN_PENDING_DEPTH 16U
-#define APP_RTOS_CAN_TX_BUDGET 16U
 #define APP_RTOS_CTRL_INPUT_BUDGET 16U
 /**
  * @brief  非阻塞提交已定义的核心辅助 CAN 帧。
  * @param  frame        待提交帧；立即复制到对应 ID 的最新值槽位，不保留指针。
- * @return true 表示提交成功；false 表示无效报文或服务不可用。
+ * @return true 表示提交成功；false 表示无效报文、服务不可用或提交锁忙。
  * @note   Submit only defined core auxiliary frames; per-ID latest slots prevent cross-ID overwrites.
  */
 bool app_rtos_core_can_submit(const app_can_frame_t *frame);

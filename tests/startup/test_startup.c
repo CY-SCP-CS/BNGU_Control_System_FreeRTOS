@@ -65,9 +65,10 @@ void app_task_health_set_log_sink(app_health_log_sink_t sink)
     bound = true;
 }
 
-#define MODULE(name, index)                                                                        \
+#define MODULE(name, index, enabled)                                                                        \
     bool app_task_##name##_init(void)                                                              \
     {                                                                                              \
+        assert(enabled); \
         return accept();                                                                           \
     }                                                                                              \
     void app_task_##name##_deinit(void)                                                            \
@@ -75,14 +76,14 @@ void app_task_health_set_log_sink(app_health_log_sink_t sink)
         assert(next_destroy-- == index);                                                           \
         ++destroyed;                                                                               \
     }
-MODULE(can, 0)
-MODULE(dbus, 1)
-MODULE(imu, 2)
-MODULE(shoot, 3)
-MODULE(referee, 4)
-MODULE(health, 5)
-MODULE(log, 6)
-MODULE(telemetry, 7)
+MODULE(can, 0, APP_BOARD_HAS_CAN)
+MODULE(dbus, 1, APP_BOARD_HAS_DBUS)
+MODULE(imu, 2, APP_BOARD_HAS_IMU)
+MODULE(shoot, 3, APP_BOARD_HAS_SHOOT)
+MODULE(referee, 4, APP_BOARD_HAS_REFEREE)
+MODULE(health, 5, 1)
+MODULE(log, 6, 1)
+MODULE(telemetry, 7, 1)
 
 #define ENTRY(name)                                                                                \
     void name(void *argument)                                                                      \
@@ -128,7 +129,7 @@ int main(int argc, char **argv)
     else
     {
         assert(result && created == enabled && !destroyed && bound);
-        printf("STARTUP_STEPS=%u\n", 9 + enabled);
+        printf("STARTUP_STEPS=%u\n", 1 + APP_BOARD_HAS_CAN + APP_BOARD_HAS_DBUS + APP_BOARD_HAS_IMU + APP_BOARD_HAS_SHOOT + APP_BOARD_HAS_REFEREE + 3 + enabled);
     }
     unsigned previous = step;
     assert(app_rtos_create_tasks() && step == previous);

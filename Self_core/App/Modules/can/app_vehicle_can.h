@@ -1,6 +1,6 @@
 /**
  * @file    app_vehicle_can.h
- * @brief   车型 CAN 协议编解码；纯值转换，不发送、不操作队列或硬件
+ * @brief   公共 CAN 分发接口与车型 CAN2 映射契约；不发送、不操作队列或硬件
  */
 #ifndef APP_VEHICLE_CAN_H
 #define APP_VEHICLE_CAN_H
@@ -35,7 +35,7 @@ typedef enum
 app_vehicle_can_result_t app_vehicle_can_decode(const app_can_frame_t *frame,
                                                 app_can_feedback_t *feedback,
                                                 app_can_ctrl_msg_t *command, unsigned *motor_index);
-/* 一个控制结果最多编码为四帧（云台反馈）。调用者提供完整数组，返回实际帧数；0 表示非法结果。 */
+/* 预留四帧容量，当前云台反馈生成三帧；返回实际帧数，0 表示非法或不支持。 */
 #define APP_VEHICLE_CAN_MAX_FRAMES 4U
 /**
  * @brief  将控制结果编码为本板需要发送的 CAN 帧。
@@ -45,4 +45,22 @@ app_vehicle_can_result_t app_vehicle_can_decode(const app_can_frame_t *frame,
  */
 unsigned app_vehicle_can_encode(const app_ctrl_can_msg_t *message,
                                 app_can_frame_t frames[APP_VEHICLE_CAN_MAX_FRAMES]);
+/**
+ * @brief  解码选定车型的 CAN2 设备反馈，由车型实现。
+ * @param  frame        输入设备帧；其他总线返回 IGNORED。
+ * @param  feedback     输出设备反馈；仅更新成功解码的字段。
+ * @param  motor_index  MOTOR 结果时有效的电机槽位索引。
+ * @return MOTOR、POWER、INVALID 或 IGNORED。
+ */
+app_vehicle_can_result_t app_vehicle_can2_decode(const app_can_frame_t *frame,
+                                                 app_can_feedback_t *feedback,
+                                                 unsigned *motor_index);
+/**
+ * @brief  按选定车型的设备连接组合 CAN2 电流帧，由车型实现。
+ * @param  message 输入机构电流结果，协议 raw 单位。
+ * @param  frames  输出数组，至少 APP_VEHICLE_CAN_MAX_FRAMES 项。
+ * @return 实际设备帧数；不支持的消息返回 0。
+ */
+unsigned app_vehicle_can2_encode(const app_ctrl_can_msg_t *message,
+                                 app_can_frame_t frames[APP_VEHICLE_CAN_MAX_FRAMES]);
 #endif

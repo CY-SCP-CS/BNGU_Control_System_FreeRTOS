@@ -45,7 +45,7 @@ extern const app_rtos_task_desc_t app_rtos_task_table[TASK_COUNT];
 
 /**
  * @brief  单任务运行统计，由任务维护自己的条目，健康任务读取
- * @note   这是多字段统计记录，读取时不保证所有字段属于同一瞬间。
+ * @note   健康任务在短临界区复制单项，各任务独立更新，整表并非同一时刻的快照。
  */
 typedef struct
 {
@@ -57,6 +57,8 @@ typedef struct
         snapshot_failures;     //快照非阻塞读取失败次数
     uint32_t max_execution_us, //最大经过时间，含抢占/阻塞，单位 us
         max_wakeup_us,         //相对目标 tick 的最大开始执行延迟，单位 us
+        max_completion_us,    //从计划释放到本轮结束，包含唤醒延迟和抢占
+        deadline_misses,      //完成时间达到或超过下一周期边界的次数
         max_imu_age_ms;        //云台使用 IMU 数据的最大年龄，单位 ms
     uint32_t final_stack_free; //一次性任务退出前缓存的栈水位，单位字节
     uint8_t completed;         //一次性任务已完成，不再查询失效句柄

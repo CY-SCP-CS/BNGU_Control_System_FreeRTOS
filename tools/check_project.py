@@ -19,8 +19,12 @@ def main():
     parser.add_argument('--cc', default='gcc')
     parser.add_argument('--jobs', default='8')
     args = parser.parse_args()
+    args.build_root = args.build_root.resolve()
     if (ROOT / '.git').exists():
         run(['git', 'diff', '--check'])
+        run(['git', 'diff', '--cached', '--check'])
+    run([sys.executable, '-B', 'tools/check_dependencies.py', '--output',
+         args.build_root.resolve() / 'source_dependencies.json'])
     shell = shutil.which('pwsh') or shutil.which('powershell')
     if not shell:
         parser.error('PowerShell is required by the existing host test suite')

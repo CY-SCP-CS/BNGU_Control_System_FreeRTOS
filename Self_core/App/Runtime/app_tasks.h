@@ -18,6 +18,8 @@
  * @param  task         任务表中的任务编号。
  */
 void app_tasks_wait_start(unsigned task);
+/** @brief PORT_READY 服务每批开始前调用。后续初始化失败时非诊断任务进入等待。 */
+void app_tasks_check_startup(unsigned task);
 /**
  * @brief 额外等待另一阶段，例如 VOFA 在 PORT_READY 后再等待 SYS_READY。
  * @param  task         任务表中的任务编号。
@@ -38,7 +40,7 @@ void app_tasks_wait_event(unsigned task, uint32_t timeout);
  */
 void app_tasks_period_wait(unsigned task, uint32_t *next, uint32_t period);
 /**
- * @brief 记录一次业务轮数和最大经过时间，含抢占与阻塞。
+ * @brief 记录轮数和最大耗时。周期任务在每次 period_wait 后调用一次，另计释放到完成的时间。
  * @param  task         任务表中的任务编号。
  * @param  start        本轮执行开始时的硬件周期计数。
  */

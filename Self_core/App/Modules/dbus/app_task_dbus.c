@@ -86,6 +86,7 @@ void Start_comm_dbus_Task(void *argument)
     app_tasks_wait_start(TASK_DBUS);
     for (;;)
     {
+        app_tasks_check_startup(TASK_DBUS);
         app_rtos_dbus_frame_t frame;
         for (unsigned n = 0; n < APP_RTOS_DBUS_PARSE_BUDGET &&
                              osMessageQueueGet(dbus_rx_queue, &frame, NULL, 0) == osOK;

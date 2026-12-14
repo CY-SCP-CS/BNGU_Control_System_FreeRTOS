@@ -1,4 +1,4 @@
-# 本层维护自己的源文件；tools/sync_keil_project.py 从同一清单同步 MDK。
+# 本层维护源文件清单。添加或移除文件时同时更新共享 Keil 工程。
 set(module_sources
     Lib_filter/lib_filter.c
     Lib_math/lib_math.c

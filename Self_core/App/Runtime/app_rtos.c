@@ -19,6 +19,8 @@ _Static_assert(APP_CONTROL_FEEDBACK_PERIOD_MS >= APP_CONTROL_GIM_PERIOD_MS &&
                    APP_CONTROL_FEEDBACK_PERIOD_MS % APP_CONTROL_CHAS_PERIOD_MS == 0,
                "Feedback period must be an integer multiple of control periods");
 static osEventFlagsId_t sys_init_event;
+/* Single writer (init task), terminal for this boot. No event-group query on the hot path. */
+static volatile bool s_startup_failed;
 #if APP_RTOS_ENABLE_EXAMPLES
 static osSemaphoreId_t app_rtos_example_binary_sem; // 初始计数为 0，名称保持。
 #endif
@@ -97,9 +99,13 @@ uint32_t app_rtos_init_status(void)
 /** @brief 初始化任务发布持久事件；所有接收者等待同一事件组。 */
 void app_rtos_publish_init(uint32_t flags)
 {
-    /* 事件组保存启动状态，所有任务等待同一事实；不再逐个发送线程标志。 */
+    /* 持久事件供启动等待，失败标记供已经开始工作的端口服务逐批检查。 */
     const uint32_t allowed =
         APP_RTOS_EVT_PORT_READY | APP_RTOS_EVT_SYS_READY | APP_RTOS_EVT_SYS_INIT_FAILED;
+    if (flags & APP_RTOS_EVT_SYS_INIT_FAILED)
+    {
+        s_startup_failed = true;
+    }
     if ((flags & allowed) && (osEventFlagsSet(sys_init_event, flags & allowed) & osFlagsError))
     {
         app_rtos_count(COUNT_FLAG_ERROR);
@@ -159,10 +165,19 @@ void app_tasks_wait_phase(unsigned task, uint32_t wanted)
     }
 }
 
+void app_tasks_check_startup(unsigned task)
+{
+    if (s_startup_failed && !app_rtos_task_table[task].diagnostic_on_failure)
+    {
+        app_tasks_idle_failed(task);
+    }
+}
+
 /* Startup-only primitives; Assembly owns the higher-level rollback order. */
 bool app_rtos_startup_objects_init(void)
 {
     const osEventFlagsAttr_t event_attr = {.name = "sys_init_event"};
+    s_startup_failed = false;
     sys_init_event = osEventFlagsNew(&event_attr);
     if (!sys_init_event)
     {

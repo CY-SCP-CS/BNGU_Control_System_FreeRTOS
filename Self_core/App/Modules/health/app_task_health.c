@@ -96,13 +96,14 @@ static void module(unsigned index, bool first_ready, bool remind)
     app_rtos_module_status_t status = {0};
     (void)app_rtos_module_read(index, &status);
     app_health_module_t *m = &s_health.module[index];
-    uint8_t online =
-        d->enabled && status.valid && (uint32_t)(s_health.tick - status.tick) <= d->threshold;
+    /* A producer may have run since the start of this report. Sample now after copying. */
+    uint32_t age = osKernelGetTickCount() - status.tick;
+    uint8_t online = d->enabled && status.valid && age <= d->threshold;
     if (s_health.ready && d->enabled &&
         (m->online != online || (!online && (first_ready || remind))))
     {
         health_log(TASK_HEALTH, online ? 1 : 2, 100 + index, online,
-                   online ? 0 : (int32_t)(s_health.tick - status.tick));
+                   online ? 0 : (int32_t)age);
     }
     *m = (app_health_module_t){.name = d->name,
                                .tick = status.tick,
@@ -169,8 +170,12 @@ void Start_sys_health_Task(void *argument)
             bool old_stack_warning = t->stack_warning;
             bool old_alive = t->alive;
             t->enabled = d->enabled;
-            t->completed = d->one_shot && app_rtos_task_stats[i].completed;
+            /* Copy one entry only. Keep stack scanning and logging outside the critical section. */
+            key = app_rtos_irq_lock();
             t->stats = app_rtos_task_stats[i];
+            app_rtos_irq_unlock(key);
+            t->completed = d->one_shot && t->stats.completed;
+            uint32_t heartbeat_age = osKernelGetTickCount() - t->stats.heartbeat;
             /* 栈水位需要扫描填充值，不能跟随 20 ms 心跳每次扫描。
              * 已退出初始化任务的缓存随时可读，不再查询失效句柄。 */
             if (t->completed)
@@ -185,8 +190,7 @@ void Start_sys_health_Task(void *argument)
                 t->enabled && (t->stack_free < APP_RTOS_STACK_MIN_BYTES ||
                                t->stack_free < d->stack / APP_RTOS_STACK_RESERVE_DIVISOR);
             t->alive = t->enabled && (t->completed || !s_health.ready ||
-                                      (uint32_t)(s_health.tick - t->stats.heartbeat) <=
-                                          APP_RTOS_TASK_ALIVE_TIMEOUT);
+                                      heartbeat_age <= APP_RTOS_TASK_ALIVE_TIMEOUT);
             if (!t->enabled)
             {
                 continue;
@@ -198,7 +202,7 @@ void Start_sys_health_Task(void *argument)
             if (s_health.ready && (t->alive != old_alive || (remind && !t->alive)))
             {
                 health_log(TASK_HEALTH, t->alive ? 1 : 2, 22, i,
-                           t->alive ? 0 : (int32_t)(s_health.tick - t->stats.heartbeat));
+                           t->alive ? 0 : (int32_t)heartbeat_age);
             }
             if (t->stack_warning || !t->alive)
             {

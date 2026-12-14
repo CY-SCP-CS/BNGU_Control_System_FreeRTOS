@@ -2,6 +2,7 @@
  * @brief UI data assembly in referee task; disabled by default.
  */
 #include "app_ui_service.h"
+#include "app_ui_config.h"
 #include "app_ui_io.h"
 #include "app_ui_widgets.h"
 #include "ui_interface.h"

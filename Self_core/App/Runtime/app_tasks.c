@@ -9,6 +9,13 @@
 #include "app_rtos_config.h"
 #include "lib_periodic.h"
 
+/* Only the owning task accesses its entry. Event-driven tasks never arm a deadline. */
+static struct
+{
+    uint32_t release;
+    uint32_t period;
+} s_period[TASK_COUNT];
+
 /**
  * @brief  让初始化失败或误调用的业务任务停留在安全等待
  * @param  task         当前 TASK_* 索引
@@ -78,6 +85,8 @@ void app_tasks_period_wait(unsigned task, uint32_t *next, uint32_t period)
         app_rtos_task_stats[task].delay_errors++;
         osDelay(1);
     }
+    s_period[task].release = *next;
+    s_period[task].period = period;
     uint32_t late = app_rtos_wakeup_delay_us(*next);
     if (late > app_rtos_task_stats[task].max_wakeup_us)
     {
@@ -98,6 +107,19 @@ void app_tasks_profile_end(unsigned task, uint32_t start)
     if (elapsed > app_rtos_task_stats[task].max_execution_us)
     {
         app_rtos_task_stats[task].max_execution_us = elapsed;
+    }
+    if (s_period[task].period)
+    {
+        uint32_t completion = app_rtos_wakeup_delay_us(s_period[task].release);
+        if (completion > app_rtos_task_stats[task].max_completion_us)
+        {
+            app_rtos_task_stats[task].max_completion_us = completion;
+        }
+        if (completion / 1000U >= s_period[task].period)
+        {
+            app_rtos_task_stats[task].deadline_misses++;
+        }
+        s_period[task].period = 0;
     }
     app_rtos_task_stats[task].cycles++;
 }

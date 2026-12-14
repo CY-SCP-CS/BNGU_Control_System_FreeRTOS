@@ -134,6 +134,11 @@ bool app_rtos_can_transmit(const app_can_frame_t *f)
     assert(false);
     return false;
 }
+void app_tasks_check_startup(unsigned task)
+{
+    (void)task;
+    assert(false);
+}
 void app_tasks_wait_start(unsigned task)
 {
     (void)task;

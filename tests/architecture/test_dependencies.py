@@ -29,6 +29,7 @@ class DependencyTests(unittest.TestCase):
         feedback = (ROOT / 'Self_core/App/Contracts/app_feedback_data.h').read_text(encoding='utf-8')
         self.assertNotIn('Vehicles/', feedback)
         self.assertNotIn('app_core_protocol.h', feedback)
+        self.assertNotIn('Modules/', feedback)
         self.assertNotIn('GIMBAL_MOTOR_COUNT', feedback)
 
     def test_can_bus_ownership(self):
@@ -38,6 +39,11 @@ class DependencyTests(unittest.TestCase):
             self.assertNotIn(marker, core)
         for marker in ('app_core_', 'app_chassis_comm', 'app_gimbal_comm', 'lib_wire_', 'set_effort_raw'):
             self.assertNotIn(marker, sentry)
+
+    def test_project_config_cannot_import_a_module(self):
+        self.put('project_cfg.h', '#include "app_log_config.h"')
+        self.put('App/Modules/log/app_log_config.h')
+        self.assertTrue(any('forbidden layer' in x for x in CHECK.audit(self.root)['errors']))
 
     def test_valid_contract(self):
         self.put('App/Contracts/value.h', '#include <stdint.h>')
@@ -53,6 +59,24 @@ class DependencyTests(unittest.TestCase):
         self.put('App/Vehicles/Sentry/internal/common.h')
         self.put('App/Vehicles/Other/Chassis/control.c', '#include "common.h"')
         self.assertTrue(any('private header' in x for x in CHECK.audit(self.root)['errors']))
+
+    def test_new_vehicle_owns_its_private_headers(self):
+        self.put('App/Vehicles/A/Chassis/internal/state.h')
+        self.put('App/Vehicles/A/Chassis/control.c', '#include "state.h"')
+        self.assertEqual(CHECK.audit(self.root)['errors'], [])
+
+    def test_cross_vehicle_private(self):
+        self.put('App/Vehicles/A/Chassis/internal/state.h')
+        self.put('App/Vehicles/B/Chassis/control.c', '#include "state.h"')
+        self.assertTrue(any('private header' in x for x in CHECK.audit(self.root)['errors']))
+
+    def test_task_id_compatibility(self):
+        import re
+        catalog = (ROOT / 'Self_core/App/Config/app_task_list.def').read_text(encoding='utf-8')
+        ids = re.findall(r'^APP_TASK\(\s*(TASK_\w+)\s*,', catalog, re.M)
+        stable = 'TASK_CHAS TASK_GIM TASK_SHOOT TASK_CAN TASK_DBUS TASK_REF TASK_IMU TASK_INIT TASK_HEALTH TASK_LOG'.split()
+        self.assertEqual(ids[:len(stable)], stable)
+        self.assertEqual(len(ids), len(set(ids)))
 
     def test_relative_private_escape(self):
         self.put('App/Modules/b/internal/private.h')

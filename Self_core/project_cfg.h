@@ -1,60 +1,25 @@
-/**
- * @file    project_cfg.h
- * @brief   唯一配置入口 — 选择板型 + 车组
- */
 #ifndef PROJECT_CFG_H
 #define PROJECT_CFG_H
 
-// ========== [必改] 选择主板 ==========
+/* 车型编号，从 0 开始。 */
+#define ROBOT_SENTRY 0
+
+/* 板型独立编号，用作板型掩码的位索引。 */
 #define BOARD_CHASSIS 0
-#define BOARD_GIMBAL 1
+#define BOARD_GIMBAL  1
 
-/* CMake 可通过编译定义覆盖 CURRENT_BOARD；未传入时保留当前底盘板默认值。
- * Os 任务表和 App 初始化共用此值，决定本板实际创建哪些任务及初始化哪些机构。 */
-#ifndef CURRENT_BOARD
-#define CURRENT_BOARD BOARD_CHASSIS // 可选: BOARD_CHASSIS / BOARD_GIMBAL
-#endif
-
-// ========== [必改] 选择车组 ==========
-#define ROBOT_SENTRY 2
-
-/* 当前仅提供哨兵车型，云台板与底盘板分别构建。 */
+/* 由 Keil Target 或 CMake 选择，缺少配置时直接报错。 */
 #ifndef CURRENT_ROBOT
-#define CURRENT_ROBOT ROBOT_SENTRY
+#error "Missing CURRENT_ROBOT"
+#else
+_Static_assert(CURRENT_ROBOT == ROBOT_SENTRY, "Unsupported CURRENT_ROBOT");
 #endif
 
-/* 编译时尽早拒绝无效板型，防止任务表与硬件角色不一致。 */
-#if CURRENT_BOARD != BOARD_CHASSIS && CURRENT_BOARD != BOARD_GIMBAL
-#error "Unsupported CURRENT_BOARD"
-#endif
-
-#if CURRENT_ROBOT != ROBOT_SENTRY
-#error "Unsupported CURRENT_ROBOT"
-#endif
-
-#if defined(APP_UI_MODE) && APP_UI_MODE != 0 && CURRENT_BOARD != BOARD_CHASSIS
-#error "Referee UI requires BOARD_CHASSIS"
-#endif
-
-#ifndef IMU_AHRS_ALGORITHM
-#define IMU_AHRS_ALGORITHM DRV_IMU_ALGO_VQF
-#endif
-#ifndef IMU_MOUNT_ROLL_DEG
-#define IMU_MOUNT_ROLL_DEG 0.0f
-#endif
-#ifndef IMU_MOUNT_PITCH_DEG
-#define IMU_MOUNT_PITCH_DEG (-90.0f)
-#endif
-#ifndef IMU_MOUNT_YAW_DEG
-#define IMU_MOUNT_YAW_DEG 0.0f
-#endif
-
-#ifndef APP_UI_MODE
-#define APP_UI_MODE 0
-#endif
-
-#if APP_UI_MODE < 0 || APP_UI_MODE > 2
-#error "Unsupported APP_UI_MODE"
+#ifndef CURRENT_BOARD
+#error "Missing CURRENT_BOARD"
+#else
+_Static_assert(CURRENT_BOARD == BOARD_CHASSIS || CURRENT_BOARD == BOARD_GIMBAL,
+               "Unsupported CURRENT_BOARD");
 #endif
 
 #endif /* PROJECT_CFG_H */

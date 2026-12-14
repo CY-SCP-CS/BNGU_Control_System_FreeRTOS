@@ -29,7 +29,7 @@ typedef struct
 
 /**
  * @brief  底盘控制发布的运动状态和功率闭环状态
- * @note   当前使用功率计实测功率闭环，tar_power 保持原固定 100 W 目标。
+ * @note   当前使用功率计实测功率闭环，tar_power 为配置功率上限乘以本轮有效比例。
  */
 typedef struct
 {

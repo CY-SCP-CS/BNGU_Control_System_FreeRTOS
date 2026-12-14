@@ -17,3 +17,12 @@ with tempfile.TemporaryDirectory() as tmp:
         binary=str(Path(tmp)/('port_'+robot+'_'+board+'.exe'))
         subprocess.run([args.cc,'-std=c11','-mno-ms-bitfields','-Wall','-Wextra','-DCURRENT_ROBOT='+robot,'-DCURRENT_BOARD='+board,*['-I'+p for p in includes],*[str(root/p) for p in sources],'-lm','-o',binary],check=True)
         subprocess.run([binary],check=True)
+
+    # Exercise steering independently from the full migrated control suite.
+    boundary = Path(tmp) / 'steering.exe'
+    chassis_sources = [s for s in sources if s.endswith('/app_sentry_chassis.c') or '/Lib/' in s]
+    subprocess.run([args.cc, '-std=c11', '-Wall', '-Wextra', '-Werror',
+                    '-DCURRENT_ROBOT=ROBOT_SENTRY', '-DCURRENT_BOARD=BOARD_CHASSIS', *['-I'+p for p in includes],
+                    root / 'tests/port/test_steer_boundary.c',
+                    *[root / s for s in chassis_sources], '-lm', '-o', boundary], check=True)
+    subprocess.run([boundary], check=True)

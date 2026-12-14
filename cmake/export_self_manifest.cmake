@@ -19,4 +19,4 @@ foreach(target IN LISTS include_targets)
     list(APPEND include_expr "$<TARGET_PROPERTY:${target},INCLUDE_DIRECTORIES>")
 endforeach()
 file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/self_core_manifest.json" CONTENT
-"{\n\"board\":\"${APP_BOARD}\",\n\"log_mode\":\"${APP_LOG_MODE}\",\n\"sources\":[\"${source_json}\"],\n\"includes\":[\"$<JOIN:$<REMOVE_DUPLICATES:${include_expr}>,\",\">\"]\n}\n")
+"{\n\"robot\":\"${APP_ROBOT}\",\n\"ui\":\"${APP_UI}\",\n\"board\":\"${APP_BOARD}\",\n\"log_mode\":\"${APP_LOG_MODE}\",\n\"sources\":[\"${source_json}\"],\n\"includes\":[\"$<JOIN:$<REMOVE_DUPLICATES:${include_expr}>,\",\">\"]\n}\n")

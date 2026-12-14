@@ -5,7 +5,7 @@
 #ifndef APP_FEEDBACK_DATA_H
 #define APP_FEEDBACK_DATA_H
 #include <stdint.h>
-#include "App/Modules/can/app_can_data.h"
+#include "app_core_data.h"
 
 /* Neutral feedback capacity; roles and actual counts belong to the vehicle. */
 #define APP_MOTOR_FEEDBACK_CAPACITY 6U

@@ -15,11 +15,14 @@
 #define APP_BOARD_CAN_MASK APP_BOARD_ALL_MASK
 /* Monitor only the enabled control capabilities. */
 #define APP_BOARD_MOTOR_MASK (APP_BOARD_GIMBAL_CONTROL_MASK | APP_BOARD_CHASSIS_CONTROL_MASK)
+#if CURRENT_ROBOT == ROBOT_SENTRY
 #include "../Vehicles/Sentry/Config/sentry_board_config.h"
 #include "../Vehicles/Sentry/Config/sentry_control_config.h"
 #include "../Vehicles/Sentry/Config/sentry_input_config.h"
+#else
+#error "Missing vehicle configuration"
+#endif
 
-#define APP_BOARD_REFEREE_MASK APP_BOARD_CHASSIS_MASK
 #define APP_BOARD_HAS_GIMBAL ((APP_BOARD_CURRENT_MASK & APP_BOARD_GIMBAL_CONTROL_MASK) != 0)
 #define APP_BOARD_HAS_CHASSIS ((APP_BOARD_CURRENT_MASK & APP_BOARD_CHASSIS_CONTROL_MASK) != 0)
 #define APP_BOARD_HAS_CAN ((APP_BOARD_CURRENT_MASK & APP_BOARD_CAN_MASK) != 0)

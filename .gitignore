@@ -57,3 +57,14 @@ Thumbs.db
 /tests/host/test_imu_port.c
 /tests/host/test_runtime.c
 /tests/host/test_uart_ports.c
+
+# Team tooling and personal Keil settings
+__pycache__/
+*.pyc
+*.before_self_core_sync.bak
+/MDK-ARM/*.local.uvprojx
+/MDK-ARM/RTE/_*/
+/MDK-ARM/RTE/Device/*/*.dbgconf*
+/MDK-ARM/DebugConfig/
+/Self_core/project_local.h
+/CMakeUserPresets.json

@@ -2,7 +2,7 @@
  * @file    app_sentry_chassis.c
  * @brief   哨兵双舵轮底盘控制实现
  * @note    控制流程：底盘目标速度 → 逆运动学 → 正运动学 →
- *           驱动前馈与轮级 PID → 功率缩放 → CAN2 电流输出。
+ *           轮级 PID → 功率缩放 → CAN2 电流输出。
  */
 #include "App/Vehicles/Sentry/Config/sentry_control_config.h"
 #include "App/Vehicles/Sentry/Config/app_sentry_common.h"
@@ -152,7 +152,7 @@ static void power_publish(void);
 /**
  * @brief  初始化底盘算法状态、PID、功率和角速度滤波器。
  * @note   由初始化任务调用一次，控制开始后状态由 ctrl_chas_Task 独占。
- * @note   功率目标沿用 SENTRY_CHASSIS_TAR_POWER=100 W，不在此处启动硬件。
+ * @note   功率上限由 SENTRY_CHASSIS_TAR_POWER 配置，不在此处启动硬件。
  */
 void app_sentry_chassis_init(void)
 {
@@ -167,7 +167,7 @@ void app_sentry_chassis_init(void)
 /**
  * @brief  读取稳定反馈并执行一次目标限幅、舵轮运动学、PID 和功率缩放。
  * @param  input        本周期完整私有输入；只读取 0x111 速度命令和 CAN 反馈。
- * @note   vx 为急停保留值时清零输出并重置控制状态；裁判数据暂不参与新的功率/热量限制。
+ * @note   停止条件由调用者判断，vx 的最小编码仍表示负速度。
  */
 static void chassis_compute(const app_chassis_input_t *input, bool is_emergency_stop)
 {
@@ -228,6 +228,7 @@ static void chassis_compute(const app_chassis_input_t *input, bool is_emergency_
     forward_kinematics();
     (void)lib_lpf_update(&s_motion_state.omega_tx_lpf, s_motion_state.cur_speed.vw_speed,
                          APP_CONTROL_CHAS_DT_S);
+    /* 当前未启用驱动前馈。 */
     memset(s_motor_state.drive_current_ff, 0, sizeof(s_motor_state.drive_current_ff));
     wheel_control();
     power_apply_limit();
@@ -335,18 +336,8 @@ static void forward_kinematics(void)
 }
 
 /**
- * @brief  用车体速度误差计算合力方向、合力大小及绕 z 轴力矩。
- * @note   三个 PID 使用 APP_CONTROL_CHAS_DT_S 步长，输出供后续轮级分配使用。
- */
-
-/**
- * @brief  把车体合力和力矩投影到左右轮，形成驱动电流前馈。
- * @note   沿用当前底盘分配关系、轮半径及减速比；电流按 M3508 协议输出范围限幅。
- */
-
-/**
  * @brief  计算两个驱动速度环及两个转向位置环的电流。
- * @note   内部轮序为左、右，通过 s_drive_index 映射到输出电机索引；电流加入前馈后按电机范围限幅。
+ * @note   内部轮序为左、右，通过 s_drive_index 映射到输出电机索引；驱动前馈当前为零。
  */
 static void wheel_control(void)
 {
@@ -368,6 +359,8 @@ static void wheel_control(void)
 
         float steer_target = s_motion_state.wheel_tar[i].steer_angle;
         float steer_measure = s_motion_state.wheel_cur[i].steer_angle;
+        /* 位置 PID 采用线性差值，先把目标移到与测量值相邻的等价角。 */
+        steer_target = steer_measure + lib_get_shortest_path(steer_target, steer_measure);
         float steer_speed = (float)s_motor_state.cur_speed[M_STEER_L + i];
 
         float steer_current =
@@ -396,7 +389,7 @@ static void power_update(void)
 }
 
 /**
- * @brief  根据固定功率目标与实测功率计算保守缩放系数，并统一缩放四路电流。
+ * @brief  根据本轮功率目标与实测功率计算保守缩放系数，并统一缩放四路电流。
  * @note   系数限制在 [0,1]；目标功率不大于 0 时清零系数并清零输出。
  */
 static void power_apply_limit(void)

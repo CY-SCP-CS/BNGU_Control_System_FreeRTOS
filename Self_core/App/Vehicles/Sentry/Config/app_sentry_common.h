@@ -18,8 +18,8 @@
 #define SENTRY_CHASSIS_VX_TAR_SPEED_MAX 3000.0f // x 方向最大速度，mm/s。
 #define SENTRY_CHASSIS_VY_TAR_SPEED_MAX 3000.0f // y 方向最大速度，mm/s。
 #define SENTRY_CHASSIS_VW_TAR_SPEED_MAX 10.0f   // 最大角速度，rad/s。
-#define SENTRY_CHASSIS_TAR_POWER 100.0f         // 功率计闭环目标功率，W。
-#define SENTRY_CHASSIS_ESTOP (-32768)           // 0x111 的 vx 急停保留值。
+#define SENTRY_CHASSIS_TAR_POWER 100.0f         // 底盘功率目标上限，W。
+#define SENTRY_CHASSIS_ESTOP (-32768)           // 旧内部编码，当前速度协议不使用停止哨值。
 
 /* 舵轮编码器标定参考姿态：左轮 +45°、右轮 -45°。 */
 #define SENTRY_SWERVE_0_OFFSET 5760U                // 左轮处于 +45° 参考姿态时的编码器值。

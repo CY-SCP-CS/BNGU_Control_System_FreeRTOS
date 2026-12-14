@@ -1,1 +1,1 @@
-add_subdirectory(Sentry)
+add_subdirectory("${vehicle_dir}")

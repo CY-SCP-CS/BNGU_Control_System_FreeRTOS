@@ -24,16 +24,15 @@
 ```powershell
 cmake --preset GIMBAL_TEXT
 cmake --build --preset GIMBAL_TEXT
-python tools/sync_keil_project.py --preset GIMBAL_TEXT
+python -B tests/architecture/test_keil.py
 ```
 
 哨兵四种配置为 GIMBAL_TEXT、GIMBAL_VOFA、CHASSIS_TEXT、CHASSIS_VOFA。
 UI 使用 CHASSIS_UI_REFEREE 或 CHASSIS_UI_DEMO，默认其他配置关闭。
 DEMO 是明确的模拟演示数据，不可当成真实机构状态。
-Keil 缺失的 RVDS/ARM_CM4F/port.c 与 portmacro.h 已从本机 STM32Cube F4 V1.28.3 同版本固件包补齐，tasks.c 校验一致。当前未执行 Keil 编译器构建。
-Keil 同步必须在所选预设配置成功之后执行，保持 RVDS FreeRTOS port；它会同步车组、板型、日志、UI 宏与 I2C3 源文件。
+当前 Keil 工程采用 Arm Compiler 6 和 GCC/ARM_CM4F 端口。直接打开共享 .uvprojx 并选择 Target，详见根目录 README。
 
-`project_cfg.h` 可覆盖 IMU_AHRS_ALGORITHM（DRV_IMU_ALGO_MAHONY / DRV_IMU_ALGO_EKF / DRV_IMU_ALGO_VQF）。
+哨兵 IMU 默认配置在 `Self_core/App/Vehicles/Sentry/Config/sentry_board_config.h`，保留原有编译宏覆盖方式。
 哨兵安装姿态为 (0,-90,0) 度；修改安装角必须同时核对实物与控制轴。
 IMU 快照加速度为传感器系 m/s²，陀螺为校正后的机体系 rad/s，四元数为机体系到世界系。
 欧拉角沿用哨兵 XYZ 驱动约定；云台融合 pitch 关节后重建控制四元数。

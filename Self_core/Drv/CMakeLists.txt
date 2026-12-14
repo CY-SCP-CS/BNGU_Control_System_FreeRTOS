@@ -1,4 +1,4 @@
-# 本层维护自己的源文件；tools/sync_keil_project.py 从同一清单同步 MDK。
+# 本层维护源文件清单。添加或移除文件时同时更新共享 Keil 工程。
 # UART1 belongs to the log task. The legacy direct VOFA port is not linked.
 set(module_sources
     Drv_buzzer/drv_buzzer.c

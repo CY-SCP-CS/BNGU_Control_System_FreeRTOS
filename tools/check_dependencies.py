@@ -111,7 +111,15 @@ def audit(root, compile_commands=None):
             same_vehicle = (rel_target.parts[:2] == ('App', 'Vehicles') and
                             len(rel_target.parts) > 4 and rel_target.parts[3] == 'internal' and
                             relative.parts[:3] == rel_target.parts[:3])
-            if private and origin != destination and origin != 'Assembly' and not same_vehicle:
+            # Unknown vehicle modules can share the fallback owner 'App'.
+            # Private headers must still belong to the consuming vehicle and module.
+            foreign_private = False
+            if private and rel_target.parts[:2] == ('App', 'Vehicles'):
+                boundary = next(i for i, part in enumerate(rel_target.parts)
+                                if part in ('internal', 'ui_generated'))
+                foreign_private = relative.parts[:boundary] != rel_target.parts[:boundary]
+            if private and origin != 'Assembly' and not same_vehicle and (
+                    origin != destination or foreign_private):
                 errors.append(f'{source}: private header escape: {include}')
     file_cycles, module_cycles, layer_cycles = cycles(graph), cycles(modules), cycles(layers)
     for name, findings in [('include', file_cycles), ('module', module_cycles), ('layer', layer_cycles)]:

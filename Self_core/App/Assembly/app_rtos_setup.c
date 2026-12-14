@@ -41,17 +41,32 @@ const app_rtos_task_desc_t app_rtos_task_table[TASK_COUNT] = {
 
 #undef APP_TASK
 
+/* Single source for construction and reverse rollback. All deinit functions accept empty
+ * or partially constructed state, including the module whose init returned false. */
+static const struct
+{
+    bool enabled;
+    bool (*init)(void);
+    void (*deinit)(void);
+} s_services[] = {
+    {APP_BOARD_HAS_CAN, app_task_can_init, app_task_can_deinit},
+    {APP_BOARD_HAS_DBUS, app_task_dbus_init, app_task_dbus_deinit},
+    {APP_BOARD_HAS_IMU, app_task_imu_init, app_task_imu_deinit},
+    {APP_BOARD_HAS_SHOOT, app_task_shoot_init, app_task_shoot_deinit},
+    {APP_BOARD_HAS_REFEREE, app_task_referee_init, app_task_referee_deinit},
+    {true, app_task_health_init, app_task_health_deinit},
+    {true, app_task_log_init, app_task_log_deinit},
+    {true, app_task_telemetry_init, app_task_telemetry_deinit},
+};
+#define SERVICE_COUNT (sizeof(s_services) / sizeof(s_services[0]))
+
 /** @brief 仅启动失败时回滚；调用前已经终止所有已创建线程。 */
 static void delete_objects(void)
 {
-    app_task_telemetry_deinit();
-    app_task_log_deinit();
-    app_task_health_deinit();
-    app_task_referee_deinit();
-    app_task_shoot_deinit();
-    app_task_imu_deinit();
-    app_task_dbus_deinit();
-    app_task_can_deinit();
+    for (unsigned i = SERVICE_COUNT; i > 0; --i)
+    {
+        s_services[i - 1].deinit();
+    }
     app_rtos_startup_objects_deinit();
 }
 
@@ -73,16 +88,12 @@ bool app_rtos_create_tasks(void)
         goto failed;
     }
     /* 仅创建本板启用服务的对象；回滚按逆序删除，空句柄安全跳过。 */
-    if (!((!APP_BOARD_HAS_CAN || app_task_can_init()) &&     // 三个 CAN 队列、输出邮箱锁和反馈锁。
-          (!APP_BOARD_HAS_DBUS || app_task_dbus_init()) &&   // 遥控帧队列和遥控快照锁。
-          (!APP_BOARD_HAS_IMU || app_task_imu_init()) &&     // 样本队列和姿态快照锁。
-          (!APP_BOARD_HAS_SHOOT || app_task_shoot_init()) && // 已裁决发射命令的快照锁。
-          (!APP_BOARD_HAS_REFEREE || app_task_referee_init()) && // 裁判 FIFO 状态和裁判快照锁。
-          app_task_health_init() &&                              // 健康状态快照锁。
-          app_task_log_init() &&                                 // 日志事件队列。
-          app_task_telemetry_init()))                            // 控制状态和波形共用的快照锁。
+    for (unsigned i = 0; i < SERVICE_COUNT; ++i)
     {
-        goto failed;
+        if (s_services[i].enabled && !s_services[i].init())
+        {
+            goto failed;
+        }
     }
     app_rtos_monitor_init();
     app_task_health_set_log_sink(app_rtos_log);

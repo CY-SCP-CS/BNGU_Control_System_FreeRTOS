@@ -50,8 +50,8 @@ void app_rtos_module_update(unsigned module, bool valid,
  */
 void app_rtos_module_diagnostics(unsigned module, uint32_t errors, uint32_t overruns);
 /**
- * @brief 一次只复制一个小状态，避免健康任务长时间关闭中断复制大快照。  * @return
- * true=完成；false=参数或资源当前不可用。
+ * @brief 一次只复制一个小状态，避免健康任务长时间关闭中断复制大快照。
+ * @return true=完成；false=参数或资源当前不可用。
  * @param  module       健康模块编号。
  * @param  value        输出模块状态快照。
  */

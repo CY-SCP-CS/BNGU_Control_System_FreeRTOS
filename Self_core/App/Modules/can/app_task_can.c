@@ -354,6 +354,7 @@ void Start_comm_can_Task(void *argument)
     uint8_t used[2] = {0};
     for (;;)
     {
+        app_tasks_check_startup(TASK_CAN);
         uint32_t now = osKernelGetTickCount();
         /* 每个 1 ms 窗口重置两路接收和控制输出预算，持续流量也不能无限占用 CPU。 */
         if (now != window)

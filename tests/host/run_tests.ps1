@@ -7,10 +7,12 @@ $compilerPath = (Get-Command $Compiler -ErrorAction Stop).Source
 $previousCompiler = $env:HOST_CC
 try {
     $env:HOST_CC = $compilerPath
-    & python (Join-Path $projectRoot 'tests/architecture/test_dependencies.py')
-    if ($LASTEXITCODE -ne 0) { throw 'Architecture regression failed' }
+    foreach ($test in @('test_dependencies.py', 'test_keil.py', 'test_project_cfg.py')) {
+        & python -B (Join-Path $projectRoot "tests/architecture/$test")
+        if ($LASTEXITCODE -ne 0) { throw "Architecture regression failed: $test" }
+    }
     & (Join-Path $PSScriptRoot 'run_contracts.ps1') -Compiler $compilerPath
-    foreach ($suite in @('startup', 'can', 'vehicles', 'protocol', 'port', 'mag', 'imu', 'telemetry')) {
+    foreach ($suite in @('startup', 'runtime', 'can', 'vehicles', 'protocol', 'port', 'mag', 'imu', 'telemetry')) {
         $runner = Join-Path $projectRoot "tests/$suite/run_tests.py"
         if ($suite -in @('port', 'telemetry')) {
             & python $runner --cc $compilerPath

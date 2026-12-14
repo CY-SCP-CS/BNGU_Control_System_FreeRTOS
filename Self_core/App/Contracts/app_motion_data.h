@@ -8,7 +8,7 @@ typedef struct
     float vx;        // x 方向速度，单位 m/s，向前为正。
     float vy;        // y 方向速度，单位 m/s，向左为正。
     float vz;        // z 轴角速度 ，单位 rad/s，逆时针为正。
-    float power_pct; // 功率比例，无量纲，1 表示 100%，当前由底盘协议保留。
+    float power_pct; // 功率比例，无量纲，1 表示配置功率上限的 100%。
 } app_chassis_speed_cmd_t;
 
 /** 0x113 阿克曼底盘指令。 */

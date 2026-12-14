@@ -1,3 +1,23 @@
+# 当前分层验证
+
+| 变更范围 | 最小检查 |
+|---|---|
+| 私有头、任务编号、模块依赖 | python -B tests/architecture/test_dependencies.py 和 python tools/check_dependencies.py |
+| 车型与板型独立编号、必填项、日志和 UI 默认值与非法值 | python -B tests/architecture/test_project_cfg.py |
+| Keil 共享文件树、Target 和路径 | python -B tests/architecture/test_keil.py |
+| 启动对象创建与回滚 | python tests/startup/run_tests.py |
+| 调度、启动阶段、跨 tick 健康统计 | python tests/runtime/run_tests.py |
+| 底盘转向及移植回归 | python tests/port/run_tests.py |
+| 公共接口、构建和发版 | python tools/check_project.py |
+
+共享 Keil 工程使用 Arm Compiler 6 和 portable/GCC/ARM_CM4F。完整检查对照两块板的 TEXT 清单和 Keil 实际启用源文件。XML 检查不能代替 µVision 实编。
+
+PORT_READY 后运行的通信服务每批检查初始化失败状态，失败后在下一批入口进入等待。已开始的一批允许结束。诊断任务可继续运行。启动阶段的对象回滚仅针对调度器启动前的创建失败。
+
+周期任务配对调用 period_wait 和 profile_end。max_completion_us 从计划释放到本轮结束，含唤醒延迟和抢占。deadline_misses 统计完成达到或超过下一周期边界的轮数，missed 统计跳过的节拍，两者分别解读。健康快照的 tick 是报表起始时间，判断数据新鲜度时使用各项复制后的实际时间。
+
+台架记录应包括提交号、预设、持续时间、输入负载、漏周期与超期增量、最大完成时间、栈最低余量和各队列丢包增量。转向另记录低速连续跨界、90° 附近切换和零速保持的波形。主机通过不能替代带负载验证。
+
 # 项目检查入口
 
 在工程根目录执行：
@@ -6,7 +26,7 @@
 python tools/check_project.py
 ```
 
-默认执行 git diff --check、完整主机测试、6 个正式预设及启用教学对象的 EXAMPLES_TEXT 构建、按编译数据库审查依赖和板型源码隔离。默认构建目录为 build/checks，可用 --build-root 指定。
+默认在 Git 仓库执行工作区及暂存区的 git diff --check、完整主机测试、6 个正式预设及启用教学对象的 EXAMPLES_TEXT 构建、按编译数据库审查依赖和板型源码隔离。默认构建目录为 build/checks，可用 --build-root 指定。
 只运行主机检查可用 `python tools/check_project.py --host-only`，可用 --cc 指定本机 GCC。
 Self_core 的 C 编译启用 -Wall -Wextra -Werror，第三方代码不继承该策略。正常固件构建默认执行依赖检查；APP_CHECK_DEPENDENCIES=OFF 仅用于明确选择跳过该步骤，完整检查命令仍独立审查。
 

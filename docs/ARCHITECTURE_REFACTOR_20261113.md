@@ -71,7 +71,7 @@ cmake --preset GIMBAL_TEXT
 cmake --build --preset GIMBAL_TEXT
 cmake --build build/GIMBAL_TEXT --target check_dependencies
 pwsh -NoProfile -File tests/host/run_tests.ps1
-python tools/sync_keil_project.py --preset GIMBAL_TEXT
+python -B tests/architecture/test_keil.py
 ```
 
 ## 验证与限制

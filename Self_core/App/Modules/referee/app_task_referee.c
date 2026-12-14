@@ -16,6 +16,7 @@
 #include "app_task_monitor.h"
 #include <string.h>
 #include "app_ui_service.h"
+#include "app_ui_config.h"
 #include "drv_referee.h"
 
 _Static_assert((APP_RTOS_REF_FIFO_SIZE & (APP_RTOS_REF_FIFO_SIZE - 1U)) == 0 &&
@@ -228,6 +229,7 @@ void Start_comm_ref_Task(void *argument)
     app_ui_service_init();
     for (;;)
     {
+        app_tasks_check_startup(TASK_REF);
         drv_referee_parse_result_t batch = {0};
         uint32_t last_frame_tick = 0;
 

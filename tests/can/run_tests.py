@@ -17,6 +17,7 @@ sources = ['tests/can/test_submit.c',
 with tempfile.TemporaryDirectory() as work:
     binary = str(Path(work) / 'submit.exe')
     subprocess.run([os.environ.get('HOST_CC', 'gcc'), '-std=c11', '-Wall', '-Wextra', '-Werror',
+                    '-DCURRENT_ROBOT=ROBOT_SENTRY', '-DCURRENT_BOARD=BOARD_CHASSIS',
                     '-mno-ms-bitfields', '-ffunction-sections', '-fdata-sections',
                     *['-I' + str(root / p) for p in paths], *[str(root / p) for p in sources],
                     '-Wl,--gc-sections', '-lm', '-o', binary], check=True)

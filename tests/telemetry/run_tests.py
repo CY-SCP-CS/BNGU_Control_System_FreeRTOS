@@ -30,7 +30,7 @@ def main():
             binary = str(Path(temp) / (board + '.exe'))
             subprocess.run([
                 args.cc, '-std=c11', '-Wall', '-Wextra', '-Werror', '-mno-ms-bitfields',
-                '-DCURRENT_BOARD=' + board,
+                '-DCURRENT_ROBOT=ROBOT_SENTRY', '-DCURRENT_BOARD=' + board,
                 *['-I' + str(root / path) for path in includes],
                 *[str(root / path) for path in sources], '-lm', '-o', binary,
             ], check=True)

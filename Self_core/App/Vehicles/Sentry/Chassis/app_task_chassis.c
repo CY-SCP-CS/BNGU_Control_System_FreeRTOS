@@ -42,7 +42,6 @@ void Start_ctrl_chas_Task(void *argument)
         {
             app_rtos_task_stats[TASK_CHAS].snapshot_failures++;
         }
-        input.tick = osKernelGetTickCount();
         app_can_ctrl_msg_t received;
         /* 底盘板唯一指令消费者；0x113/0x115 只保存参数，不新增未实现模式。 */
         for (unsigned i = 0; i < APP_RTOS_CTRL_INPUT_BUDGET && app_rtos_can_ctrl_receive(&received);
@@ -63,7 +62,7 @@ void Start_ctrl_chas_Task(void *argument)
                 input.can.follow = received.value.follow;
             }
         }
-        /* App 保留原固定 100 W 功率目标和功率计闭环，此处未加入裁判限功率。 */
+        /* 快照和队列读取完成后再取当前时间，避免用较早的 tick 判断新数据。 */
         input.tick = osKernelGetTickCount();
         app_sentry_chassis_ctrl(&input, &output);
         uint32_t tick = osKernelGetTickCount();

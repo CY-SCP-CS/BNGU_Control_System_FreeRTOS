@@ -8,6 +8,7 @@
 #include "app_tasks.h"
 #include "app_rtos_objects.h"
 #include "app_rtos_config.h"
+#include "app_log_config.h"
 #include "app_rtos_time.h"
 #if APP_LOG_VOFA
 #include "app_task_telemetry.h"

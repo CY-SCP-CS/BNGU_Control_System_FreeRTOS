@@ -82,7 +82,7 @@ IMU 实例持有 ACC/GYRO DMA 缓冲和状态。状态为 IDLE → ACC → GYRO_
 
 业务和预留通信对象保持创建；教学示例二值信号量由 `APP_RTOS_ENABLE_EXAMPLES` 控制，默认 0。示例源码、对象名及 `app_rtos_example_sem_release/acquire()` 接口保留；关闭时接口立即返回 false，不分配该对象。
 
-CMake 启用示例：`cmake --preset GIMBAL_TEXT -DAPP_RTOS_ENABLE_EXAMPLES=ON`，之后重新构建。关闭时使用 OFF。Keil 可直接定义 `APP_RTOS_ENABLE_EXAMPLES=1`；按预设同步时工具从 CMake 缓存同步该开关。
+CMake 启用示例：`cmake --preset GIMBAL_TEXT -DAPP_RTOS_ENABLE_EXAMPLES=ON`，之后重新构建。关闭时使用 OFF。Keil 需要教学对象时可在当前 Target 的 C/C++ Define 临时添加 `APP_RTOS_ENABLE_EXAMPLES=1` 并重建，提交前移除临时宏。
 
 保留统一任务清单、周期等待、带优先级继承的快照锁、启动门控、错误计数和硬件缓冲生命周期。这些封装集中维护实际规则。仅转调且不隐藏硬件、所有权、同步或策略的函数，优先放回调用方；不额外建立模块注册器或通用事件总线。CAN 两路接收队列、控制指令队列、最新值邮箱和待发槽继续保留，修改其合并策略须区分连续状态与逐条事件。
 

@@ -1,0 +1,32 @@
+name: Host checks
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check committed changes
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: git diff --check "$BASE...$HEAD_SHA"
+      - name: Run native tests and dependency audit
+        shell: pwsh
+        run: |
+          gcc --version
+          python --version
+          python tools/check_project.py --host-only
